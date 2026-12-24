@@ -32,10 +32,15 @@ classified in [`ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](ALIGNMENT-WITH-AGOPENGPS-NEX
 
 ## In progress — first pilots
 
-- [ ] **Compact pilot — CM5-AIO-V1**: convert `docs/srs.md` to compact profile; add SRS CI;
-      keep legacy/open items visible; no semantic loss.
-- [ ] **Full pilot — AgOpenGPS-Nexus**: cleanup branch/PR via fork or maintainer access;
-      start with mechanical drift:
+- [x] **Compact pilot — CM5-AIO-V1**: `docs/srs.md` converted to the compact profile
+      (159 requirements; starter capability IDs retained in Summary; `R-<AREA>-<NNN>` IDs),
+      canonical tables/inline metadata/change log added, validator clean, and
+      `.github/workflows/srs.yml` pinned to `engineering-standards@v0.2.0` — CI green
+      (commit `dfb79fa`).
+- [ ] **Full pilot — AgOpenGPS-Nexus**: **parked by request — leave
+      `FortneyMFG/AgOpenGPS-Nexus` untouched** (developer account has pull-only access
+      anyway). The audit snapshot is in `ALIGNMENT-WITH-AGOPENGPS-NEXUS.md` §4–5; cleanup
+      can start later via a fork or maintainer branch:
   - [ ] broken relative links / stale catalog entries
   - [ ] canonical requirement-table headers
   - [ ] `[X.16] Traceability` coverage for requirement sections
