@@ -31,10 +31,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out project repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check out engineering standards
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: FortneyManufacturingLLC/engineering-standards
           ref: ${{ inputs.standards-ref }}
@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ inputs.python-version }}
 
