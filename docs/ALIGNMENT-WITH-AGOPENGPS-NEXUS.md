@@ -29,7 +29,7 @@ mapping when that repo changes its SRS templates or workflow.
 
 | Standard element | Upstream source | How this repo uses it |
 |---|---|---|
-| Section template | `docs/development/SRS/03_SRS_Section_Template.md` | **Copied verbatim** to `templates/srs/03_SRS_Section_Template.md` |
+| Section template | `docs/development/SRS/03_SRS_Section_Template.md` | **Copied verbatim** to `templates/srs/03_SRS_Section_Template.md` (SHA-256 pinned in `docs/upstream-templates.json`) |
 | Option template | `docs/development/SRS/04_Option_Template.md` | **Copied verbatim** to `templates/srs/04_Option_Template.md` |
 | ADR template | `docs/development/SRS/05_ADR_Template.md` | **Copied verbatim** to `templates/srs/05_ADR_Template.md` |
 | Overall workspace layout | `00_ReadMe.md`, `01_Project_Charter.md`, `02_System_Slices.md`, `sections/`, `references/`, `appendices/` | Mirrored in the templates and required by the full profile |

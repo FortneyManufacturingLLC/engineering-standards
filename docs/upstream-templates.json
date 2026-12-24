@@ -1,0 +1,12 @@
+{
+  "upstream_repository": "FortneyMFG/AgOpenGPS-Nexus",
+  "upstream_ref": "develop",
+  "upstream_commit": "4ff3d5429f5d68cb213b952ff1def5b2e0d42e76",
+  "reviewed": "2026-12-24",
+  "notes": "Copied verbatim SRS templates; update this manifest and the alignment document together when re-syncing.",
+  "files": {
+    "03_SRS_Section_Template.md": "39d1fb992bd25c474158a6f39e90768641c3fd36ec072cabbc5431a95670c4bc",
+    "04_Option_Template.md": "112c4b731d24b160db8d3b2ef07872e643050f8b2b46d42ce9de9eda86ce9e51",
+    "05_ADR_Template.md": "9e2f7fd8b85fdda9430d3c8d6ee84c3fec0987bb35ad0e06c2ed8018f0c488db"
+  }
+}

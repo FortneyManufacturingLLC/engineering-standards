@@ -16,6 +16,8 @@ source mapping and every deliberate extension/deviation.
 | Understand what an SRS is and how it works | [`standards/srs/README.md`](standards/srs/README.md) |
 | See the rules for SRS docs, IDs, verification and traceability | [`standards/srs/standard.md`](standards/srs/standard.md) |
 | See how this repo relates to AgOpenGPS-Nexus (and what we added/changed) | [`docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) |
+| Read the standards repo's own accepted decisions | [`decisions/README.md`](decisions/README.md) |
+| See what is done and what is next | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
 | Apply the SRS standard to hardware, electronics or embedded firmware | [`standards/srs/hardware-addendum.md`](standards/srs/hardware-addendum.md) |
 | Review an SRS or ADR | [`standards/srs/review-checklist.md`](standards/srs/review-checklist.md) |
 | Copy upstream SRS templates (`00_ReadMe` … `05_ADR_Template`, compact) | [`templates/srs/`](templates/srs/) |
