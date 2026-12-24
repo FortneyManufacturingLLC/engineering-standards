@@ -1,0 +1,13 @@
+# Local editor / OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Generated local validation output
+.srs-out/

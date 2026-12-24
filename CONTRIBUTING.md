@@ -1,0 +1,27 @@
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
+# Contributing to Engineering Standards
+
+Thanks for helping improve the shared standards.
+
+- Normal contributions are pull requests; no contributor agreement or sign-off paperwork is
+  needed.
+- Read [`contributors/README.md`](contributors/README.md) for roles, review levels, evidence
+  expectations, licensing facts and how changes to standards are proposed.
+- Read [`docs/ADOPTION.md`](docs/ADOPTION.md) before changing a template or validator rule:
+  existing project repos may depend on the current behaviour.
+- Keep changes scoped. When you change a rule, update the matching template, example and
+  validator together.
+- Run the local checks before opening a PR:
+
+  ```bash
+  python scripts/validate_srs.py --profile compact examples/compact/SRS.md
+  python scripts/validate_srs.py --profile full examples/full
+  ```
+
+- For significant changes to the standard, open an issue/discussion first, describe the
+  problem and proposed rule, and link the affected templates/examples.
+- Security and safety concerns: report privately rather than in a public issue.
+- You keep your copyright. By contributing, you agree your contribution may be distributed
+  under the license of the area you are changing (CC-BY-SA-4.0 for docs/templates/examples,
+  GPL-3.0-only for scripts/workflows).

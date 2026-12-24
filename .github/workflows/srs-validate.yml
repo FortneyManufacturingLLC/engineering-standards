@@ -1,0 +1,53 @@
+name: Reusable - SRS validation
+
+on:
+  workflow_call:
+    inputs:
+      srs-path:
+        description: "Path to a compact SRS file or an SRS workspace directory"
+        required: true
+        type: string
+      profile:
+        description: "Validation profile: compact or full"
+        required: false
+        default: full
+        type: string
+      python-version:
+        description: "Python version used to run the validator"
+        required: false
+        default: "3.12"
+        type: string
+      standards-ref:
+        description: "Ref of FortneyManufacturingLLC/engineering-standards to use"
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project repository
+        uses: actions/checkout@v4
+
+      - name: Check out engineering standards
+        uses: actions/checkout@v4
+        with:
+          repository: FortneyManufacturingLLC/engineering-standards
+          ref: ${{ inputs.standards-ref }}
+          path: .engineering-standards
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Validate SRS
+        run: |
+          python3 .engineering-standards/scripts/validate_srs.py \
+            --profile "${{ inputs.profile }}" \
+            "${{ inputs.srs-path }}"

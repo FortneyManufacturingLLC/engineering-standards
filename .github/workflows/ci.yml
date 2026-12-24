@@ -1,0 +1,29 @@
+name: Validate standards
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile validator
+        run: python3 -m py_compile scripts/validate_srs.py
+
+      - name: Validate compact example
+        run: python3 scripts/validate_srs.py --profile compact examples/compact/SRS.md
+
+      - name: Validate full example
+        run: python3 scripts/validate_srs.py --profile full examples/full
