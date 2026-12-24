@@ -19,6 +19,9 @@ This is the working checklist for the standards repo and its adoption. Decisions
 are recorded in [`decisions/`](../decisions/README.md); every rule/template change must be
 classified in [`ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](ALIGNMENT-WITH-AGOPENGPS-NEXUS.md).
 
+> **Current focus:** `v0.2.0` is tagged; the CM5-AIO-V1 compact pilot is green; upstream
+> AgOpenGPS-Nexus cleanup is parked by request.
+
 ## v0.2 — Aligned and published
 
 - [x] Adopt AgOpenGPS-Nexus as canonical SRS baseline (ADR-001)

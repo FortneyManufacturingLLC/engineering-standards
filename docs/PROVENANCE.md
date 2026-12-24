@@ -18,6 +18,10 @@ notes: Where the engineering standards and contributor profile conventions came 
 This repository synthesises earlier Fortney Manufacturing work so it is not lost or
 re-invented. All source material is first-party Fortney/AgOpenNexus work unless noted.
 
+> **Lineage in one line:** `FortneyMFG/AgOpenGPS-Nexus` (canonical SRS templates and
+> workspace) → `AgOpenNexus` / `AgOpenNext` (contributor profiles, governance facts) +
+> `CM5-AIO-V1` hardware needs → this standards repo.
+
 ## SRS and governance lineage
 
 - **`FortneyMFG/AgOpenGPS-Nexus`** (public, default branch `develop`) — **the canonical

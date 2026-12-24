@@ -29,6 +29,14 @@ The SRS is not a design document, a task list, or a sales pitch. It is the share
 that lets hardware, firmware, software, test, documentation and future contributors work on
 the same system without relying on memory, chat history or one person's understanding.
 
+> **At a glance**
+> - **Sections are normative** (requirement tables only); context, options and rationale
+>   are informative.
+> - **Options explore; ADRs decide.** An option never becomes binding until an accepted
+>   ADR adopts it.
+> - **Every requirement is traceable** to verification and a decision.
+> - **Keep history:** change logs, supersession and versioned docs; never reuse IDs.
+
 ## What an SRS is — and is not
 
 | An SRS is | An SRS is not |

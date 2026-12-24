@@ -25,6 +25,15 @@ The upstream reference for the full standard is
 [`ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) for what is copied,
 adapted or added by this repo.
 
+> **Two-minute adoption path**
+> 1. **Pick a profile** — full workspace for platform/multi-domain work, compact for a
+>    board/module/library.
+> 2. **Copy the templates** from `templates/srs/` into the repo.
+> 3. **Fill the inline headers and requirement tables** (no YAML; canonical columns/IDs).
+> 4. **Link requirements to verification/traceability and keep the change log current.**
+> 5. **Add the CI caller workflow**, then run the validator locally before each PR.
+>    Existing SRS material: run the validator as an audit and clean up mechanically first.
+
 ## 1. Choose a profile
 
 | If the repo is… | Use |

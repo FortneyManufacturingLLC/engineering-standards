@@ -29,10 +29,28 @@ Read [`README.md`](README.md) first for the model and workflow. Capitalised **MU
 SRS itself. The validator in [`scripts/validate_srs.py`](../../scripts/validate_srs.py)
 checks the machine-checkable subset; passing it does not prove requirements are good.
 
+## Quick reference
+
+| You need to… | Rule |
+|---|---|
+| Identify a document | Inline metadata header from the upstream template — **no YAML** in SRS docs |
+| Lay out a workspace | `00_ReadMe.md` … `05_ADR_Template.md`, `sections/<NX_Domain>/` (options & ADRs beside sections) |
+| Number a requirement | `R-<SECTION/DOMAIN>-<NNN>` (three digits); never reuse IDs |
+| Write the requirement table | `ID \| Priority \| Category \| Summary \| Source / C-IDs \| Key Metrics / Verification` |
+| Show traceability | Every requirement section includes `[X.16] Traceability` covering all its requirements |
+| Record a change | `Date \| Summary \| Author \| PR / Issue` (Charter keeps its versioned table) |
+| Check it | `python scripts/validate_srs.py --profile full docs/development/SRS` |
+
+---
+
 ## 1. Metadata and document headers
 
 SRS documents use **inline metadata headers**, as in the upstream AgOpenGPS-Nexus
-templates. YAML front matter is **not** required (and should not be added just for tooling).
+templates.
+
+> **No YAML in SRS docs.** Front matter is not required, and should not be added just for
+> tooling. General docs outside the SRS may use the optional four-field block in §1
+> (*General documentation*).
 
 ### SRS section header (from `03_SRS_Section_Template.md`)
 

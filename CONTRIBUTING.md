@@ -18,6 +18,9 @@ Thanks for helping improve the shared standards.
   or an org extension/deviation (and why).
 - Keep changes scoped. When you change a rule, update the matching template, example and
   validator together.
+- Keep Markdown readable: short sections, descriptive headings, tables for comparisons,
+  blockquotes for key rules, fenced blocks for commands and examples. Never restyle or edit
+  the verbatim upstream templates (`03`–`05`) without updating the manifest/alignment doc.
 - Run the local checks before opening a PR:
 
   ```bash

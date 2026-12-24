@@ -19,16 +19,17 @@ This is the short, durable version of how contributing works across Fortney Manu
 open-source projects. Project repositories may add local setup, build and domain rules, but
 these facts are the shared baseline.
 
-**If you read only five things:**
-
-1. Roles describe **responsibility, not rank or authority**.
-2. Small, scoped pull requests with clear evidence are the default contribution path.
-3. Every PR gets a review by someone other than its author; higher-impact changes need more
-   evidence and more reviewers.
-4. You keep your copyright. Normal contributions are licensed under the license of the area
-   you change; no contributor agreement or sign-off paperwork is required for ordinary PRs.
-5. Decisions, requirements and safety behaviour are recorded in the [SRS](../standards/srs/README.md)
-   and ADRs, not only in chat, commit messages or PR threads.
+> **If you read only five things**
+> 1. Roles describe **responsibility, not rank or authority**.
+> 2. Small, scoped pull requests with clear evidence are the default contribution path.
+> 3. Every PR gets a review by someone other than its author; higher-impact changes need
+>    more evidence and more reviewers.
+> 4. You keep your copyright. Normal contributions are licensed under the license of the
+>    area you change; no contributor agreement or sign-off paperwork is required for
+>    ordinary PRs.
+> 5. Decisions, requirements and safety behaviour are recorded in the
+>    [SRS](../standards/srs/README.md) and ADRs, not only in chat, commit messages or PR
+>    threads.
 
 The formal licensing, stewardship and commercial-licensing policy is the public
 [Open Source, Community Stewardship & Intellectual Property Policy](https://github.com/FortneyManufacturingLLC/governance).

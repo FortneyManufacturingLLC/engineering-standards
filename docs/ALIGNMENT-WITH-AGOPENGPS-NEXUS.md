@@ -25,6 +25,16 @@ upstream, where this repository's additions diverge, and why.
 at review time: `4ff3d542`, 2025-11-07). Upstream continues to evolve; re-check this
 mapping when that repo changes its SRS templates or workflow.
 
+> **TL;DR**
+> - **Canonical upstream:** AgOpenGPS-Nexus `docs/development/SRS/` at the commit above.
+> - **Copied verbatim:** section, option and ADR templates `03`–`05` (hash-pinned in CI).
+> - **Mirrored:** `00_ReadMe`, `01_Project_Charter`, `02_System_Slices` structure and the
+>   workspace conventions (inline headers, table columns, IDs, change logs, traceability).
+> - **Org additions:** compact profile, validator/workflow, hardware addendum, contributor
+>   facts/profiles, AGENTS/doc templates — each justified in §2.
+> - **Audit:** upstream mechanical drift is recorded in §4–5; the upstream repo was not
+>   modified.
+
 ## 1. What is taken directly from AgOpenGPS-Nexus
 
 | Standard element | Upstream source | How this repo uses it |

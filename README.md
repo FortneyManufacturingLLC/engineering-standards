@@ -9,6 +9,11 @@ for Fortney Manufacturing LLC repositories.
 [`docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) for the
 source mapping and every deliberate extension/deviation.
 
+> **New here?** Read [what an SRS is](standards/srs/README.md) → [how this repo aligns
+> with Nexus](docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) → [adoption guide](docs/ADOPTION.md).
+> In a hurry: copy the matching template from [`templates/srs/`](templates/srs/) and run
+> the validator.
+
 ## Start here
 
 | I want to… | Read |
