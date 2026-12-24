@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Adopting the Engineering Standards
-version: 0.1.0
+version: 0.2.0
 status: draft
 owner: Systems Engineering & Documentation
 authors:
@@ -10,85 +10,97 @@ created: 2026-12-24
 last_reviewed: 2026-12-24
 review_cycle: Quarterly
 license: CC-BY-SA-4.0
-notes: How a project repository adopts the SRS standard, templates and validation workflow.
+notes: How a project repository adopts the AgOpenGPS-Nexus-based SRS standard, templates and validation workflow.
 ---
 
 # Adopting the Engineering Standards
 
-This guide is for rolling the SRS standard and contributor facts into a project repository.
-Adopt deliberately: a project may start compact and graduate later, and old archives do not
-need to be rewritten overnight.
+This guide is for rolling the AgOpenGPS-Nexus-based SRS standard and contributor facts into
+a project repository. Adopt deliberately: a project may start compact and graduate later,
+and an existing SRS does not need to pass the validator on day one.
+
+The upstream reference for the full standard is
+[`FortneyMFG/AgOpenGPS-Nexus`](https://github.com/FortneyMFG/AgOpenGPS-Nexus)
+(`docs/development/SRS/`). See
+[`ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) for what is copied,
+adapted or added by this repo.
 
 ## 1. Choose a profile
 
-| If the repo is… | Start with |
+| If the repo is… | Use |
 |---|---|
-| A PCB/board, mechanical assembly, firmware module, library, plugin or single subsystem | **Compact** — one `docs/SRS.md` |
-| A platform or multi-domain product with several owners/decisions, or safety-relevant | **Full** — `docs/development/SRS/` workspace |
-| Existing AgOpenNexus/AgOpenNext SRS workspace | **Full** — keep its shape, migrate to the rules incrementally |
+| A platform or multi-domain product with several owners/decisions, or safety-relevant | **Full workspace** — AgOpenGPS-Nexus standard under `docs/development/SRS/` |
+| A PCB/board, mechanical assembly, firmware module, library, plugin or single subsystem | **Compact** (org extension) — one `docs/SRS.md` using the same conventions |
+| An existing AgOpenGPS-Nexus or AgOpenNexus/AgOpenNext SRS workspace | **Full** — keep its shape; migrate to the template incrementally |
 
-You can run compact first and graduate to full later without renumbering requirements. See
-[compact-to-full graduation](../standards/srs/standard.md#9-compact-to-full-graduation).
+You can start compact and graduate to full later without renumbering requirement IDs. See
+the graduation steps in [`standards/srs/standard.md`](../standards/srs/standard.md#9-compact-profile-and-graduation).
 
-## 2. New compact SRS
+## 2. New full SRS workspace (AgOpenGPS-Nexus standard)
 
-1. Copy [`templates/srs/SRS.md`](../templates/srs/SRS.md) to `docs/SRS.md`.
-2. Fill in front matter, purpose/scope, context and the requirement table(s). Replace every
-   placeholder; delete sections that do not apply.
-3. Keep requirement IDs `R-<NS>-<NNN>` stable from the first commit. Use the verification
-   codes (`I/A/T/D/E`) and measurable thresholds.
-4. Record open questions/risks and any unverified claims explicitly.
-5. Run the validator:
-
-   ```bash
-   python scripts/validate_srs.py --profile compact docs/SRS.md
-   ```
-
-6. Add the reusable workflow (see §5).
-
-## 3. New full SRS workspace
-
-1. Create `docs/development/SRS/` and copy the templates:
-   - [`templates/srs/README.md`](../templates/srs/README.md) → `docs/development/SRS/README.md`
-   - [`templates/srs/SYSTEM_SLICES.md`](../templates/srs/SYSTEM_SLICES.md) → `.../SYSTEM_SLICES.md`
-   - [`templates/srs/TRACEABILITY_MATRIX.md`](../templates/srs/TRACEABILITY_MATRIX.md) → `.../TRACEABILITY_MATRIX.md`
-   - [`templates/srs/SECTION.md`](../templates/srs/SECTION.md) → `.../sections/<NN>-<slug>.md` for each section
-   - [`templates/srs/OPTION.md`](../templates/srs/OPTION.md) → `.../options/<NN>-O<n>-<slug>.md` when evaluating alternatives
-   - [`templates/srs/ADR.md`](../templates/srs/ADR.md) → `.../adr/<NN>-ADR-<nnn>-<slug>.md` when deciding
-   - [`templates/srs/PROJECT_CHARTER.md`](../templates/srs/PROJECT_CHARTER.md) → project `docs/PROJECT_CHARTER.md` (or root)
-2. Add an `SRS/README.md` index linking sections, ADRs and references.
-3. Fill the requirement tables using the canonical columns. Make sure every requirement is
-   entered exactly once in `TRACEABILITY_MATRIX.md` with verification, evidence and status.
-4. Add the reusable workflow (see §5) and run:
+1. Create `docs/development/SRS/` and copy the upstream-mirrored templates:
+   - `templates/srs/00_ReadMe.md` → `docs/development/SRS/00_ReadMe.md`
+   - `templates/srs/01_Project_Charter.md` → `.../01_Project_Charter.md`
+   - `templates/srs/02_System_Slices.md` → `.../02_System_Slices.md`
+   - `templates/srs/03_SRS_Section_Template.md` → `.../03_SRS_Section_Template.md`
+   - `templates/srs/04_Option_Template.md` → `.../04_Option_Template.md`
+   - `templates/srs/05_ADR_Template.md` → `.../05_ADR_Template.md`
+2. Create `sections/<NX_Domain>/` folders (e.g. `1X_Platform_Foundations`,
+   `5X_Hardware_IO_Device_Layer`) and section files using the upstream naming:
+   `NN_Title.md`, options `NN-O# - Title.md`, ADRs `NN-ADR-### - Title.md` — all alongside
+   each other as upstream does. Use `%20` in Markdown links to filenames with spaces.
+3. Fill out the inline headers (no YAML front matter), requirement tables with the canonical
+   columns (`ID | Priority | Category | Summary | Source / C-IDs | Key Metrics /
+   Verification`), requirement sources/rationale, verification map, `[X.16] Traceability`,
+   conformance block and `Section Change Log` (`Date | Summary | Author | PR / Issue`).
+4. Fill `00_ReadMe.md`, `01_Project_Charter.md`, `02_System_Slices.md` indexes and link the
+   sections, references, appendices and ADRs.
+5. Add a project `AGENTS.md` from `templates/contributor/AGENTS.md` if the repo uses task
+   tickets, ownership bands and freeze windows. Link to the org contributor facts.
+6. Run the validator and add CI (§5):
 
    ```bash
    python scripts/validate_srs.py --profile full docs/development/SRS
    ```
 
-5. Add a contributor profile template pointer if the repo keeps a `docs/team/` roster; copy
-   [`templates/contributor/PROFILE.md`](../templates/contributor/PROFILE.md) and link to the
-   [contributor facts](../contributors/README.md).
+## 3. New compact SRS (org extension)
 
-## 4. Add contributor facts to a project repo
+1. Copy `templates/srs/compact/SRS.md` to `docs/SRS.md` (rename as appropriate).
+2. Use the same inline metadata style, requirement table columns, IDs
+   (`R-<DOMAIN>-<NNN>`), requirement sources/rationale, verification map and
+   `Date | Summary | Author | PR / Issue` change log.
+3. Keep verification/evidence honest: planned/TBD until measured.
+4. Run:
+
+   ```bash
+   python scripts/validate_srs.py --profile compact docs/SRS.md
+   ```
+
+5. Add the reusable workflow with `profile: compact`.
+
+## 4. Contributor facts and profiles in a project
 
 At minimum, a project `CONTRIBUTING.md` should state (or link to):
 
 - how to build/test and what evidence a PR should include;
-- the local branch/PR conventions and non-author review rule;
-- that normal contributions are licensed under the repo/area license and contributors
-  keep copyright; link to the project `LICENSE`/`THIRD_PARTY_NOTICES.md`;
+- the local branch/PR conventions, ticket mapping (`AGENTS.md`) and non-author review rule;
+- that normal contributions are licensed under the repo/area license and contributors keep
+  copyright; link the project `LICENSE`/`THIRD_PARTY_NOTICES.md`;
 - how to report security/safety issues privately;
 - the pointer to the org [contributor facts](../contributors/README.md) and this repo's
   SRS/ADR rules;
-- project-specific AI/agent disclosure expectations if any, plus the local `AGENTS.md`.
+- project-specific AI/agent disclosure expectations, plus the local `AGENTS.md`.
 
-Do not copy the whole org policy into every repo if a link plus local specifics is enough,
-but do not leave contributors guessing about licensing or evidence.
+The org profile format is in [`contributors/profiles/`](../contributors/profiles/README.md)
+(imported from the AgOpenNexus/AgOpenNext `docs/team/` convention). Project repos can keep
+their own `docs/team/` roster using `templates/contributor/PROFILE.md` or link to shared
+profiles. Use the minimal upstream four-field front matter (`owner`, `status`,
+`last_reviewed`, `related_tickets`) for general docs when front matter is used; SRS docs use
+inline headers.
 
 ## 5. Configure CI
 
-Create a caller workflow in the project repo, for example
-`.github/workflows/srs.yml`:
+Create a caller workflow (e.g. `.github/workflows/srs.yml`) in the project repo:
 
 ```yaml
 name: SRS validation
@@ -106,78 +118,78 @@ jobs:
       profile: full
 ```
 
-For a compact SRS:
-
-```yaml
-    with:
-      srs-path: docs/SRS.md
-      profile: compact
-```
+For a compact SRS use `srs-path: docs/SRS.md` and `profile: compact`.
 
 Notes:
 
-- The reusable workflow checks out the caller repository, then this public standards repo
-  for `scripts/validate_srs.py` and runs it with Python 3.12. It needs only `contents: read`.
-- Pin `@main` for now while the standard is v0.1; use a release tag/commit once tags exist.
-- Recommended branch protection: require the SRS validation check on PRs to the main/default
-  branch, at least one non-author approval, and no direct pushes for `L3`/`L4` paths if your
-  plan supports it.
-- The validator is also runnable locally with any Python 3.9+ installation; it uses only the
-  standard library and needs no `pip install`.
+- The reusable workflow checks out the caller repo, then this public standards repo for
+  `scripts/validate_srs.py`, and runs it with Python 3.12. It needs only `contents: read`.
+- Pin `@main` for now while the standard is v0.2; use a release tag/commit once tags exist.
+- Recommended branch protection: require the SRS validation check on PRs to the default
+  branch plus at least one non-author approval; do not allow direct pushes for `L3`/`L4`
+  SRS/ADR paths if your plan supports it.
+- Local runs need any Python 3.9+ installation and no `pip install`.
 
-## 6. Migrating an existing SRS workspace
+## 6. Migrating an existing SRS (including AgOpenGPS-Nexus)
 
-Existing workspaces (for example the AgOpenNexus/AgOpenNext SRS or a compact `docs/srs.md`)
-can adopt the standard without a big-bang rewrite:
+Existing workspaces keep their content and IDs; fix mechanics incrementally:
 
-1. **Snapshot and freeze scope.** Read [`PROVENANCE.md`](PROVENANCE.md) and record the source
-   repo/branch/commit. Do not renumber or delete IDs in the first pass.
-2. **Add front matter + change log** to controlled documents. Keep legacy metadata that is
-   still true; map status words to the standard set (or explain project-local statuses in
-   the overview). Fix broken encoding while you are there.
-3. **Normalise filenames** if practical (ASCII kebab-case) and update links in the same PR;
-   otherwise leave paths stable and record an exception in the adoption PR.
-4. **Align requirement tables.** Convert to the canonical header set, move modal words into
-   `Priority` if needed, ensure each row has source/rationale and verification. Do not
-   silently change meaning while formatting — split meaning changes into separate PRs.
-5. **Build/refresh the traceability matrix.** Map every requirement to verification,
-   evidence and status. Mark missing evidence `planned`, not `verified`. Surface stale
-   sections honestly; do not invent evidence to make the matrix green.
-6. **Move decisions into ADRs** where they are buried in prose or PR history. Link affected
-   requirements. Mark old decision docs as superseded with cross-links.
-7. **Run the validator** in the chosen profile and fix errors. If the migration is partial,
-   isolate not-yet-migrated folders or keep adoption PR draft until complete; don't suppress
-   CI checks permanently.
-8. **Archive legacy copies** clearly (for example `docs/archive/`) and update the repo README
-   and contributor links so there is one active source of truth.
+1. **Snapshot and freeze scope.** Record the source repo/branch/commit in `PROVENANCE` or the
+   PR. Do not renumber or delete IDs in the first pass.
+2. **Keep the upstream layout and templates.** If the repo is AgOpenGPS-Nexus-derived, keep
+   `00`–`05`, `sections/<NX_Domain>/...`, ADRs/options alongside sections. Refresh the
+   copied templates from this repo only when ready to align.
+3. **Run the validator as an audit** and group findings:
+   - broken relative links (stale catalog/template links);
+   - non-canonical requirement table headers (map `Summary`/`Requirement`, `Source`/
+     `Source / C-IDs`, `Verification`/`Key Metrics / Verification` to the canonical set);
+   - legacy requirement IDs (`R-31000`, `R-BLOCK-01`) — preserve, map in a migration table,
+     do not mass-rename without review;
+   - missing traceability tables for sections with requirements;
+   - missing change logs/status lines; priorities such as `COULD` (change to SHOULD/MAY or
+     document a justified exception).
+4. **Fix mechanical drift first**, one focused PR per category where practical. Do not mix
+   semantic rewrites with formatting.
+5. **Traceability:** add `[X.16] Traceability` rows for every requirement in the section;
+   link real verification artifacts or mark `TBD`/planned with an issue. Update the
+   `00_ReadMe` traceability roll-up as needed. A global `TRACEABILITY_MATRIX.md` is optional
+   (AgOpenNexus/Next lineage), not required by the standard or validator.
+6. **Decisions:** make sure ADRs live alongside sections with the upstream header + change
+   log; link affected requirements/options.
+7. **Archive legacy copies** clearly and leave one active SRS path; update repo README and
+   contributor links.
 
 For old workspaces with spaces/spelling inconsistencies, prefer one mechanical formatting PR
-plus one semantic PR over a mixed rewrite. Preserve attribution and license headers.
+plus one semantic PR over a mixed rewrite. Keep attribution/license headers.
 
 ## 7. Adoption checklist
 
-- [ ] Profile chosen (compact/full) and documented in the repo README or SRS overview.
-- [ ] Templates copied; placeholders removed; unused sections deleted intentionally.
-- [ ] Front matter completed on every controlled document; change logs started.
-- [ ] Requirement IDs follow `R-<NS>-<NNN>` and are stable/unique.
-- [ ] Verification codes and measurable criteria present; unverified claims marked.
-- [ ] Full profile: traceability matrix covers every requirement exactly once, statuses honest.
-- [ ] Contributor facts linked from `CONTRIBUTING.md`; local setup/test/security specifics added.
-- [ ] Reusable workflow configured (compact or full inputs) and passing locally/CI.
+- [ ] Profile chosen (full/compact) and documented in the repo README or SRS overview.
+- [ ] Templates copied for full profile (00–05) or compact template copied to `docs/SRS.md`.
+- [ ] SRS docs use inline metadata headers (no YAML front matter) and upstream layout.
+- [ ] Requirement tables use canonical columns; IDs follow `R-<SECTION/DOMAIN>-<NNN>`.
+- [ ] Requirement sources/rationale and verification map/thresholds filled where applicable.
+- [ ] Full profile: each section with requirements has `[X.16] Traceability` covering every
+      requirement; ADRs/options alongside sections.
+- [ ] Change logs (`Date | Summary | Author | PR / Issue`) present and updated.
+- [ ] General docs use optional minimal four-field front matter if front matter is used.
+- [ ] Contributor facts + `AGENTS.md` template linked from `CONTRIBUTING.md`.
+- [ ] Reusable workflow configured and passing locally/CI.
 - [ ] Branch protection/check requirement considered.
 - [ ] Legacy archival/provenance recorded if migrating.
 - [ ] Project README links the active SRS and contributor guide.
 
 ## 8. Rollout guidance for the org
 
-Start with one pilot per profile (for example one compact hardware repo and one full platform
-repo), fix any friction in the standard/template/validator, then apply to other repos. Don't
-force a full workspace onto a tiny library; a good compact SRS is better than a stale,
-empty full workspace. Revisit the standard after the pilots and record changes via PR to
-this repository.
+Start with one pilot per profile (a compact hardware/board repo and a full platform repo),
+fix friction in the standard/template/validator, then apply more widely. Do not force a full
+workspace onto a tiny library; a good compact SRS is better than an empty full workspace.
+Revisit the standard after pilots and record changes to `docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`
+in the same PR.
 
 ## Change Log
 
-| Version | Date | Changes | Author | PR / Issue |
-|---|---|---|---|---|
-| 0.1.0 | 2026-12-24 | Initial adoption guide: profiles, copy steps, CI caller, migration and checklist. | Jon Fortney | |
+| Date | Summary | Author | PR / Issue |
+|---|---|---|---|
+| 2026-12-24 | Rebased adoption guide on AgOpenGPS-Nexus template names/layout, inline metadata, per-section traceability, AGENTS template and updated validator/workflow. | Jon Fortney | |
+| 2026-12-24 | Initial adoption guide. | Jon Fortney | |

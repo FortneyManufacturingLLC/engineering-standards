@@ -2,69 +2,65 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Validate Fortney Manufacturing SRS artifacts.
 
+Aligned to the upstream FortneyMFG/AgOpenGPS-Nexus SRS workspace conventions
+(docs/development/SRS at commit 4ff3d5429f5d68cb213b952ff1def5b2e0d42e76).
+
 Usage:
     python validate_srs.py --profile compact docs/SRS.md
     python validate_srs.py --profile full docs/development/SRS
 
 The validator is intentionally dependency-free (Python 3.9+ standard library only).
-It checks the mechanical rules from standards/srs/standard.md. Passing this validator
-does not prove requirements are well written, testable or satisfied; humans still review.
+It codifies the upstream template as written, not the current drifted state of any
+particular repository. Passing the validator does not prove requirements are well written.
 """
 
 from __future__ import annotations
 
 import argparse
-import datetime as _dt
 import re
 import sys
 import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 
 REQ_ID_RE = re.compile(r"^R-[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3}$")
-VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
-DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 SEP_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
-CHANGE_RE = re.compile(
-    r"^#{2,6}\s+(?:(?:Appendix|Section):?\s+)?(?:[0-9]+(?:\.[0-9]+)*\s+)?Change\s*Log\b",
-    re.IGNORECASE,
+HEADING_RE = re.compile(r"^#{1,6}\s+")
+CHANGE_HEADING_RE = re.compile(r"^#{1,6}\s+.*Change\s*Log\b", re.IGNORECASE)
+STATUS_RES = (
+    re.compile(r"\*\((?:Option |ADR |Section )?Status:\s*([^)]+)\)\*", re.IGNORECASE),
+    re.compile(r"^\s*(?:[-*]\s*)?\*\*Status:\*\*\s*(\S.+)$", re.IGNORECASE | re.MULTILINE),
 )
 WEAK_WORDS_RE = re.compile(
     r"\b(fast|robust|user[- ]friendly|adequate|appropriate|flexible|efficient|minimal|etc\.?)\b",
     re.IGNORECASE,
 )
-LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\)")
-
-REQUIRED_FM = (
-    "title",
-    "version",
-    "status",
-    "owner",
-    "authors",
-    "created",
-    "last_reviewed",
-    "review_cycle",
-    "license",
+LINK_RE = re.compile(
+    r"!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\s*\)"
 )
-ALLOWED_STATUSES = {
-    "draft",
-    "proposed",
-    "in-review",
-    "approved",
-    "accepted",
-    "favored",
-    "superseded",
-    "deprecated",
-    "rejected",
-    "retired",
-    "archived",
-}
+OPTION_NAME_RE = re.compile(r"(?:^|[-_ ])O[0-9]+(?:[-_ .]|$)", re.IGNORECASE)
+
+CANON_REQ_HEADER = (
+    "id",
+    "priority",
+    "category",
+    "summary",
+    "source c ids",
+    "key metrics verification",
+)
+CANON_TRACE_HEADER = (
+    "requirement id",
+    "related option s",
+    "adr s",
+    "verification artifact",
+    "implementation reference",
+)
 PRIORITIES = {"MUST", "MUST NOT", "SHOULD", "SHOULD NOT", "MAY"}
-TRACE_STATUSES = {"planned", "verified", "failed", "waived"}
-SKIP_DIR_NAMES = {"templates", "node_modules", "__pycache__", ".git", ".venv", "venv"}
+SKIP_DIR_NAMES = {"node_modules", "__pycache__", ".git", ".venv", "venv", "samples", "schemas"}
+REQUIRED_FULL_FILES = ("00_ReadMe.md", "01_Project_Charter.md", "02_System_Slices.md")
 
 
 @dataclass
@@ -78,8 +74,10 @@ class Issue:
 @dataclass
 class Table:
     start_line: int
+    sep_line: int
     raw_header: List[str]
     header: List[str]
+    sep_count: int
     rows: List[Tuple[int, List[str]]] = field(default_factory=list)
 
 
@@ -116,46 +114,6 @@ def compute_fence_mask(lines: Sequence[str]) -> List[bool]:
     return mask
 
 
-def parse_front_matter(text: str) -> Tuple[Optional[Dict[str, str]], int]:
-    """Return (front-matter dict, index of first body line).
-
-    The dict only keeps scalar values; a list value is represented by '<list>' so
-    required fields can be checked for non-empty presence.
-    """
-    lines = text.splitlines()
-    if not lines or lines[0].strip() != "---":
-        return None, 0
-    end = None
-    for idx in range(1, len(lines)):
-        if lines[idx].strip() == "---":
-            end = idx
-            break
-    if end is None:
-        return None, 0
-    data: Dict[str, str] = {}
-    current: Optional[str] = None
-    for line in lines[1:end]:
-        if re.match(r"^\s*-\s+", line):
-            if current is not None and not data.get(current):
-                data[current] = "<list>"
-            continue
-        match = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", line)
-        if match:
-            key = match.group(1).strip()
-            value = match.group(2).strip()
-            if (value.startswith('"') and value.endswith('"')) or (
-                value.startswith("'") and value.endswith("'")
-            ):
-                value = value[1:-1]
-            data[key] = value
-            current = key
-        elif line.strip():
-            # A wrapped scalar continuation; keep the key present.
-            if current is not None and not data.get(current):
-                data[current] = "<value>"
-    return data, end + 1
-
-
 def parse_tables(lines: Sequence[str], mask: Sequence[bool]) -> List[Table]:
     tables: List[Table] = []
     i = 0
@@ -169,81 +127,67 @@ def parse_tables(lines: Sequence[str], mask: Sequence[bool]) -> List[Table]:
             continue
         raw_header = split_row(lines[i])
         header = [normalize_header(cell) for cell in raw_header]
+        sep_count = len(split_row(lines[i + 1]))
         rows: List[Tuple[int, List[str]]] = []
         j = i + 2
         while j < count and not mask[j] and lines[j].strip().startswith("|"):
             rows.append((j + 1, split_row(lines[j])))
             j += 1
-        tables.append(Table(start_line=i + 1, raw_header=raw_header, header=header, rows=rows))
+        tables.append(
+            Table(
+                start_line=i + 1,
+                sep_line=i + 2,
+                raw_header=raw_header,
+                header=header,
+                sep_count=sep_count,
+                rows=rows,
+            )
+        )
         i = j
     return tables
 
 
-def discover_files(target: Path) -> List[Path]:
-    if target.is_file():
-        return [target]
-    files: List[Path] = []
-    for path in sorted(target.rglob("*.md")):
-        rel_parts = path.relative_to(target).parts
-        if any(
-            part in SKIP_DIR_NAMES or part.startswith(".")
-            for part in rel_parts[:-1]
-        ):
-            continue
-        files.append(path)
-    return files
-
-
-def is_valid_date(value: str) -> bool:
-    if not DATE_RE.match(value):
-        return False
-    try:
-        _dt.date.fromisoformat(value)
-        return True
-    except ValueError:
-        return False
-
-
-def is_requirement_table(header: Sequence[str]) -> bool:
+def is_requirement_like(header: Sequence[str]) -> bool:
     return (
         bool(header)
         and header[0] == "id"
-        and "requirement" in header
-        and ("priority" in header or "level" in header)
+        and "priority" in header
+        and ("summary" in header or "requirement" in header)
     )
 
 
-def column_index(header: Sequence[str], aliases: Iterable[str], startswith: bool = False) -> Optional[int]:
-    for idx, cell in enumerate(header):
-        for alias in aliases:
-            if cell == alias or (startswith and cell.startswith(alias)):
-                return idx
-    return None
-
-
-def traceability_columns(header: Sequence[str]) -> Optional[Dict[str, int]]:
+def is_traceability_like(header: Sequence[str]) -> bool:
     if not header:
-        return None
-    id_idx = column_index(header, ("requirement id", "req id"))
-    if id_idx is None:
-        return None
-    ver_idx = column_index(header, ("verification",), startswith=True)
-    if ver_idx is None:
-        return None
-    section_idx = column_index(header, ("section",))
-    evidence_idx = column_index(header, ("evidence",), startswith=True)
-    status_idx = column_index(header, ("status",))
-    adr_idx = column_index(header, ("adr", "adr s"), startswith=True)
-    if None in (section_idx, evidence_idx, status_idx, adr_idx):
-        return None
-    return {
-        "id": id_idx,
-        "section": int(section_idx),
-        "verification": ver_idx,
-        "evidence": int(evidence_idx),
-        "status": int(status_idx),
-        "adr": int(adr_idx),
-    }
+        return False
+    return header[0] in ("requirement id", "req id") and (
+        "related option s" in header
+        or "verification artifact" in header
+        or "implementation reference" in header
+    )
+
+
+def is_change_log_table(header: Sequence[str]) -> bool:
+    return "date" in header and "summary" in header and "author" in header
+
+
+def strip_req_id(cell: str) -> str:
+    return cell.strip().strip("`").strip("*").strip().strip("`").strip()
+
+
+def file_should_skip(path: Path, root: Path) -> bool:
+    try:
+        parts = path.relative_to(root).parts
+    except ValueError:
+        parts = path.parts
+    for part in parts[:-1]:
+        if part in SKIP_DIR_NAMES or part.startswith("."):
+            return True
+    lower = path.name.lower()
+    if lower.endswith("template.md"):
+        return True
+    if "template" in lower and lower.endswith(".md"):
+        return True
+    return False
 
 
 class Validator:
@@ -253,7 +197,6 @@ class Validator:
         self.base = target if target.is_dir() else target.parent
         self.issues: List[Issue] = []
         self.requirements: Dict[str, Requirement] = {}
-        self.trace_rows: Dict[str, Tuple[Path, int]] = {}
         self.files: List[Path] = []
 
     def rel(self, path: Path) -> str:
@@ -277,42 +220,39 @@ class Validator:
         if not self.target.exists():
             self.add(self.target, 0, f"path does not exist: {self.target}")
             return
-        if self.profile == "full" and self.target.is_file():
-            self.add(self.target, 0, "full profile expects an SRS workspace directory, not a single file")
-            return
-        self.files = discover_files(self.target)
+        if self.profile == "full":
+            if not self.target.is_dir():
+                self.add(
+                    self.target,
+                    0,
+                    "full profile expects an SRS workspace directory (docs/development/SRS), not a file",
+                )
+                return
+            for required in REQUIRED_FULL_FILES:
+                if not (self.target / required).is_file():
+                    self.add(
+                        self.target,
+                        0,
+                        f"full profile requires {required} in the SRS workspace root",
+                    )
+            if not (self.target / "sections").is_dir():
+                self.add(self.target, 0, "full profile requires a sections/ directory")
+        self.files = self.discover_files()
         if not self.files:
-            self.add(self.target, 0, "no Markdown files found under path")
+            self.add(self.target, 0, "no active Markdown files found under path")
             return
-
-        trace_path = self.find_traceability_matrix() if self.profile == "full" else None
-        if self.profile == "full" and trace_path is None:
-            self.add(
-                self.target,
-                0,
-                "full profile requires TRACEABILITY_MATRIX.md in the SRS workspace",
-            )
-
         for path in self.files:
             self.validate_file(path)
 
-        if self.profile == "full" and trace_path is not None and trace_path.exists():
-            self.validate_traceability(trace_path)
-
-    def find_traceability_matrix(self) -> Optional[Path]:
-        if not self.target.is_dir():
-            return None
-        candidates = [
-            p for p in self.target.rglob("TRACEABILITY_MATRIX.md") if p.is_file()
-        ]
-        if len(candidates) > 1:
-            self.add(
-                self.target,
-                0,
-                "multiple TRACEABILITY_MATRIX.md files found: "
-                + ", ".join(self.rel(p) for p in candidates),
-            )
-        return candidates[0] if candidates else None
+    def discover_files(self) -> List[Path]:
+        if self.target.is_file():
+            return [] if file_should_skip(self.target, self.target.parent) else [self.target]
+        result: List[Path] = []
+        for path in sorted(self.target.rglob("*.md")):
+            if file_should_skip(path, self.target):
+                continue
+            result.append(path)
+        return result
 
     def validate_file(self, path: Path) -> None:
         try:
@@ -324,39 +264,111 @@ class Validator:
             text = text.lstrip("\ufeff")
         lines = text.splitlines()
         mask = compute_fence_mask(lines)
-
-        fm, body_start = parse_front_matter(text)
-        body_start_line = body_start + 1  # 1-based first body line
-        if fm is None:
-            self.add(path, 1, "missing or malformed YAML front matter (expected --- ... ---)")
-        else:
-            self.validate_front_matter(path, fm)
-
         tables = parse_tables(lines, mask)
         self.validate_table_shapes(path, tables)
-        self.validate_changelog(path, lines, mask, tables, body_start)
-        self.validate_requirement_tables(path, tables)
-        self.validate_links(path, lines, mask, body_start_line)
+        self.validate_links(path, lines, mask)
 
-    def validate_front_matter(self, path: Path, fm: Dict[str, str]) -> None:
-        for key in REQUIRED_FM:
-            value = fm.get(key, "").strip()
-            if not value:
-                self.add(path, 1, f"front matter missing required field: {key}")
-        version = fm.get("version", "").strip()
-        if version and not VERSION_RE.match(version):
-            self.add(path, 1, f"front matter version '{version}' is not MAJOR.MINOR.PATCH")
-        status = fm.get("status", "").strip().lower()
-        if status and status not in ALLOWED_STATUSES:
-            self.add(path, 1, f"front matter status '{status}' is not an allowed status")
-        for key in ("created", "last_reviewed"):
-            value = fm.get(key, "").strip()
-            if value and not is_valid_date(value):
-                self.add(path, 1, f"front matter {key} '{value}' is not YYYY-MM-DD")
+        requirement_tables = [t for t in tables if is_requirement_like(t.header)]
+        defined_here = self.validate_requirement_tables(path, requirement_tables)
+        self.validate_traceability_tables(path, tables, requirement_tables, defined_here)
+
+        doc_kind = self.classify_document(path)
+        if doc_kind in ("section", "adr", "option", "compact"):
+            self.validate_status(path, text)
+            self.validate_changelog(path, lines, mask, tables)
+
+    def classify_document(self, path: Path) -> str:
+        if self.profile == "compact":
+            return "compact"
+        try:
+            parts = path.relative_to(self.target).parts
+        except ValueError:
+            return "other"
+        if not parts or parts[0] != "sections":
+            return "other"
+        name = path.name
+        if re.search(r"ADR-", name, re.IGNORECASE):
+            return "adr"
+        if OPTION_NAME_RE.search(path.stem):
+            return "option"
+        return "section"
+
+    def validate_status(self, path: Path, text: str) -> None:
+        found = False
+        for pattern in STATUS_RES:
+            match = pattern.search(text)
+            if match and match.group(1).strip():
+                found = True
+                break
+        if not found:
+            self.add(path, 1, "missing inline Status line (e.g. *(Status: Proposed)* or - **Status:** Accepted)")
+
+    def validate_changelog(
+        self,
+        path: Path,
+        lines: Sequence[str],
+        mask: Sequence[bool],
+        tables: Sequence[Table],
+    ) -> None:
+        heading_idx = None
+        for idx, line in enumerate(lines):
+            if mask[idx]:
+                continue
+            if CHANGE_HEADING_RE.match(line.strip()):
+                heading_idx = idx + 1  # 1-based line number
+                break
+        if heading_idx is None:
+            self.add(
+                path,
+                1,
+                "missing change-log heading (e.g. ## Section Change Log or ## Change Log)",
+            )
+            return
+        # Find the first table after the heading before the next heading.
+        next_heading: Optional[int] = None
+        for idx in range(heading_idx + 1, len(lines)):
+            if mask[idx]:
+                continue
+            if HEADING_RE.match(lines[idx].strip()):
+                next_heading = idx + 1
+                break
+        candidates = [
+            t
+            for t in tables
+            if t.start_line > heading_idx
+            and (next_heading is None or t.start_line < next_heading)
+        ]
+        if not candidates:
+            self.add(path, heading_idx, "change-log heading has no table beneath it")
+            return
+        table = candidates[0]
+        if not is_change_log_table(table.header):
+            self.add(
+                path,
+                table.start_line,
+                "change-log table must include Date, Summary and Author columns "
+                "(e.g. | Date | Summary | Author | PR / Issue |)",
+            )
+            return
+        if "pr issue" not in table.header:
+            self.add(
+                path,
+                table.start_line,
+                "change-log table is missing the PR / Issue column",
+                severity="warning",
+            )
+        if not table.rows:
+            self.add(path, table.start_line, "change-log table has no rows")
 
     def validate_table_shapes(self, path: Path, tables: Sequence[Table]) -> None:
         for table in tables:
             expected = len(table.raw_header)
+            if table.sep_count != expected:
+                self.add(
+                    path,
+                    table.sep_line,
+                    f"table separator has {table.sep_count} columns; header has {expected}",
+                )
             for line_no, row in table.rows:
                 if len(row) != expected:
                     self.add(
@@ -365,81 +377,32 @@ class Validator:
                         f"table row has {len(row)} columns; header has {expected}",
                     )
 
-    def validate_changelog(
-        self,
-        path: Path,
-        lines: Sequence[str],
-        mask: Sequence[bool],
-        tables: Sequence[Table],
-        body_start: int,
-    ) -> None:
-        heading_line = None
-        for idx in range(max(body_start - 1, 0), len(lines)):
-            if mask[idx]:
-                continue
-            if CHANGE_RE.match(lines[idx].strip()):
-                heading_line = idx + 1
-                break
-        if heading_line is None:
-            self.add(path, 1, "missing Change Log heading (## Change Log or ## Appendix: Change Log)")
-            return
+    def validate_requirement_tables(self, path: Path, tables: Sequence[Table]) -> Set[str]:
+        defined: Set[str] = set()
         for table in tables:
-            if table.start_line <= heading_line:
-                continue
-            has_version = any(cell == "version" for cell in table.header)
-            has_date = any(cell == "date" for cell in table.header)
-            if has_version and has_date:
-                if not table.rows:
-                    self.add(path, table.start_line, "change-log table has no entries")
-                return
-        self.add(path, heading_line, "missing change-log table with Version and Date columns")
-
-    def validate_requirement_tables(self, path: Path, tables: Sequence[Table]) -> None:
-        for table in tables:
-            if not is_requirement_table(table.header):
-                continue
             header = table.header
-            id_idx = column_index(header, ("id",))
-            pri_idx = column_index(header, ("priority", "level"))
-            cat_idx = column_index(header, ("category",))
-            req_idx = column_index(header, ("requirement",))
-            src_idx = column_index(header, ("source rationale", "source"))
-            ver_idx = column_index(header, ("verification",), startswith=True)
-            if src_idx is None:
-                src_idx = column_index(header, ("source",), startswith=True)
-            missing: List[str] = []
-            if id_idx is None:
-                missing.append("ID")
-            if pri_idx is None:
-                missing.append("Priority")
-            if cat_idx is None:
-                missing.append("Category")
-            if req_idx is None:
-                missing.append("Requirement")
-            if src_idx is None:
-                missing.append("Source / Rationale")
-            if ver_idx is None:
-                missing.append("Verification")
-            if missing:
+            if tuple(header) != CANON_REQ_HEADER:
                 self.add(
                     path,
                     table.start_line,
-                    "requirement table missing required column(s): " + ", ".join(missing),
+                    "requirement table header does not match the canonical SRS template: "
+                    "expected ID | Priority | Category | Summary | Source / C-IDs | Key Metrics / Verification",
                 )
-                continue
-            assert id_idx is not None and pri_idx is not None and cat_idx is not None
-            assert req_idx is not None and src_idx is not None and ver_idx is not None
+            canonical = tuple(header) == CANON_REQ_HEADER
             for line_no, row in table.rows:
-                if len(row) != len(header):
+                if not row:
                     continue
-                rid = row[id_idx].strip().strip("`")
+                rid = strip_req_id(row[0])
+                if not rid or rid.startswith("[") or "<" in rid:
+                    continue
                 if not REQ_ID_RE.match(rid):
                     self.add(
                         path,
                         line_no,
-                        f"requirement ID '{rid}' does not match R-<NS>-<NNN>",
+                        f"requirement ID '{rid}' does not match R-<SECTION/DOMAIN>-<NNN> (three digits)",
                     )
                     continue
+                defined.add(rid)
                 if rid in self.requirements:
                     previous = self.requirements[rid]
                     self.add(
@@ -450,63 +413,102 @@ class Validator:
                     )
                 else:
                     self.requirements[rid] = Requirement(rid=rid, path=path, line=line_no)
-                priority = row[pri_idx].strip().strip("*").strip("`").upper()
-                priority = re.sub(r"\s+", " ", priority)
+                if not canonical or len(row) != len(header):
+                    continue
+                priority = re.sub(r"\s+", " ", row[1].strip().strip("`").strip("*").upper())
                 if priority not in PRIORITIES:
                     self.add(
                         path,
                         line_no,
-                        f"{rid}: priority '{row[pri_idx]}' must be one of "
+                        f"{rid}: priority '{row[1]}' must be one of "
                         + ", ".join(sorted(PRIORITIES)),
                     )
                 for label, idx in (
-                    ("Category", cat_idx),
-                    ("Requirement", req_idx),
-                    ("Source / Rationale", src_idx),
-                    ("Verification", ver_idx),
+                    ("Category", 2),
+                    ("Summary", 3),
+                    ("Source / C-IDs", 4),
+                    ("Key Metrics / Verification", 5),
                 ):
                     if not row[idx].strip().strip("`"):
                         self.add(path, line_no, f"{rid}: {label} must not be empty")
-                req_text = row[req_idx].strip().strip("`")
-                if req_text:
-                    weak = WEAK_WORDS_RE.search(req_text)
-                    if weak:
-                        self.add(
-                            path,
-                            line_no,
-                            f"{rid}: weak word '{weak.group(0)}' — quantify or define it",
-                            severity="warning",
-                        )
-                    for modal in ("MUST", "SHOULD", "MAY"):
-                        if re.search(rf"\b{modal}\b", req_text):
-                            self.add(
-                                path,
-                                line_no,
-                                f"{rid}: modal word '{modal}' appears in Requirement text; "
-                                "put priority in the Priority column only",
-                                severity="warning",
-                            )
+                summary = row[3].strip().strip("`")
+                weak = WEAK_WORDS_RE.search(summary)
+                if weak:
+                    self.add(
+                        path,
+                        line_no,
+                        f"{rid}: weak word '{weak.group(0)}' in Summary — quantify or define it",
+                        severity="warning",
+                    )
+        return defined
 
-    def validate_links(
+    def validate_traceability_tables(
         self,
         path: Path,
-        lines: Sequence[str],
-        mask: Sequence[bool],
-        body_start: int,
+        tables: Sequence[Table],
+        requirement_tables: Sequence[Table],
+        defined_here: Set[str],
     ) -> None:
-        for idx in range(max(body_start - 1, 0), len(lines)):
+        trace_tables = [t for t in tables if is_traceability_like(t.header)]
+        if self.profile == "full" and requirement_tables:
+            if not trace_tables:
+                self.add(
+                    path,
+                    requirement_tables[0].start_line,
+                    "section defines requirements but has no [X.16] Traceability table "
+                    "(Requirement ID | Related Option(s) | ADR(s) | Verification Artifact | Implementation Reference)",
+                )
+                return
+            canonical_traces = [t for t in trace_tables if tuple(t.header) == CANON_TRACE_HEADER]
+            if not canonical_traces:
+                self.add(
+                    path,
+                    trace_tables[0].start_line,
+                    "traceability table header does not match the canonical SRS template: "
+                    "expected Requirement ID | Related Option(s) | ADR(s) | Verification Artifact | Implementation Reference",
+                )
+                return
+            trace_ids: Set[str] = set()
+            for table in canonical_traces:
+                for line_no, row in table.rows:
+                    if not row:
+                        continue
+                    rid = strip_req_id(row[0])
+                    if REQ_ID_RE.match(rid):
+                        trace_ids.add(rid)
+            missing = sorted(defined_here - trace_ids)
+            if missing:
+                self.add(
+                    path,
+                    canonical_traces[0].start_line,
+                    "traceability table is missing requirement(s) defined in this section: "
+                    + ", ".join(missing),
+                )
+        elif self.profile == "compact":
+            for table in trace_tables:
+                if tuple(table.header) != CANON_TRACE_HEADER:
+                    self.add(
+                        path,
+                        table.start_line,
+                        "traceability table header does not match the canonical SRS template",
+                    )
+
+    def validate_links(self, path: Path, lines: Sequence[str], mask: Sequence[bool]) -> None:
+        for idx, raw_line in enumerate(lines):
             if mask[idx]:
                 continue
-            line = re.sub(r"`[^`]*`", "", lines[idx])
+            line = re.sub(r"`[^`]*`", "", raw_line)
             for match in LINK_RE.finditer(line):
                 target = match.group(1).strip()
+                if target.startswith("<") and target.endswith(">"):
+                    target = target[1:-1].strip()
                 if not target or target.startswith("#"):
                     continue
                 lower = target.lower()
                 if lower.startswith(("http://", "https://", "mailto:", "tel:", "data:")):
                     continue
                 if target.startswith("/"):
-                    # Root-relative links depend on the repo root; skip here.
+                    # Root-relative links depend on the repository root; skip here.
                     continue
                 if any(token in target for token in ("<", ">", "{", "}")):
                     self.add(
@@ -516,8 +518,7 @@ class Validator:
                         severity="warning",
                     )
                     continue
-                clean = target.strip("<>")
-                clean = clean.split("#", 1)[0]
+                clean = target.split("#", 1)[0]
                 if not clean:
                     continue
                 clean = urllib.parse.unquote(clean)
@@ -525,109 +526,17 @@ class Validator:
                 if not resolved.exists():
                     self.add(path, idx + 1, f"relative link target not found: {target}")
 
-    def validate_traceability(self, path: Path) -> None:
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError as exc:
-            self.add(path, 0, f"file is not valid UTF-8: {exc}")
-            return
-        if text.startswith("\ufeff"):
-            text = text.lstrip("\ufeff")
-        lines = text.splitlines()
-        mask = compute_fence_mask(lines)
-        tables = parse_tables(lines, mask)
-        trace_table = None
-        columns: Optional[Dict[str, int]] = None
-        for table in tables:
-            candidate = traceability_columns(table.header)
-            if candidate is not None:
-                trace_table = table
-                columns = candidate
-                break
-        if trace_table is None or columns is None:
-            self.add(
-                path,
-                1,
-                "traceability matrix must contain a table with columns: Requirement ID, "
-                "Section, Verification, Evidence, Status, ADR",
-            )
-            return
-        for line_no, row in trace_table.rows:
-            if len(row) != len(trace_table.header):
-                continue
-            rid = row[columns["id"]].strip().strip("`")
-            if not REQ_ID_RE.match(rid):
-                self.add(
-                    path,
-                    line_no,
-                    f"traceability row requirement ID '{rid}' does not match R-<NS>-<NNN>",
-                )
-                continue
-            if rid in self.trace_rows:
-                previous_path, previous_line = self.trace_rows[rid]
-                self.add(
-                    path,
-                    line_no,
-                    f"duplicate traceability row for {rid} (first at "
-                    f"{self.rel(previous_path)}:{previous_line})",
-                )
-            else:
-                self.trace_rows[rid] = (path, line_no)
-            if rid not in self.requirements:
-                self.add(
-                    path,
-                    line_no,
-                    f"traceability row references unknown requirement ID {rid}",
-                )
-            status = row[columns["status"]].strip().strip("`").lower()
-            if status not in TRACE_STATUSES:
-                self.add(
-                    path,
-                    line_no,
-                    f"{rid}: traceability status '{row[columns['status']]}' must be one of "
-                    + ", ".join(sorted(TRACE_STATUSES)),
-                )
-            evidence = row[columns["evidence"]].strip().strip("`")
-            if status == "verified" and evidence.lower() in (
-                "",
-                "-",
-                "—",
-                "tbd",
-                "n/a",
-                "na",
-            ):
-                self.add(
-                    path,
-                    line_no,
-                    f"{rid}: status 'verified' requires concrete non-TBD Evidence",
-                )
-            for label, key in (
-                ("Section", "section"),
-                ("Verification", "verification"),
-                ("Evidence", "evidence"),
-            ):
-                if key != "evidence" and not row[columns[key]].strip().strip("`"):
-                    self.add(path, line_no, f"{rid}: {label} must not be empty")
-
-        missing = sorted(set(self.requirements) - set(self.trace_rows))
-        if missing:
-            preview = ", ".join(missing[:10])
-            more = f" (+{len(missing) - 10} more)" if len(missing) > 10 else ""
-            self.add(
-                path,
-                1,
-                f"traceability matrix is missing {len(missing)} requirement(s): {preview}{more}",
-            )
-
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Validate a compact or full SRS artifact against the Fortney Manufacturing SRS standard."
+        description=(
+            "Validate a compact or full SRS artifact against the Fortney Manufacturing SRS "
+            "standard (based on FortneyMFG/AgOpenGPS-Nexus)."
+        )
     )
     parser.add_argument(
         "path",
-        help="compact: path to SRS.md; full: path to the SRS workspace directory",
+        help="compact: path to SRS.md (or directory); full: path to the SRS workspace directory",
     )
     parser.add_argument(
         "--profile",
@@ -649,8 +558,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(f"Path: {target}")
     print(f"Files checked: {len(validator.files)}")
     print(f"Requirements found: {len(validator.requirements)}")
-    if profile == "full":
-        print(f"Traceability rows: {len(validator.trace_rows)}")
     print()
 
     ordered = sorted(

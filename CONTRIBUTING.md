@@ -10,6 +10,12 @@ Thanks for helping improve the shared standards.
   expectations, licensing facts and how changes to standards are proposed.
 - Read [`docs/ADOPTION.md`](docs/ADOPTION.md) before changing a template or validator rule:
   existing project repos may depend on the current behaviour.
+- The SRS standard and templates are based on
+  [`FortneyMFG/AgOpenGPS-Nexus`](https://github.com/FortneyMFG/AgOpenGPS-Nexus). Before
+  changing an SRS rule or template, update
+  [`docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) in the
+  same PR: state whether the change is upstream-derived verbatim, upstream-derived adapted,
+  or an org extension/deviation (and why).
 - Keep changes scoped. When you change a rule, update the matching template, example and
   validator together.
 - Run the local checks before opening a PR:

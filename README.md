@@ -3,19 +3,23 @@
 Shared engineering standards, templates, contributor facts, and validation workflows
 for Fortney Manufacturing LLC repositories.
 
-**Status:** v0.1 initial standard (2026-12-24). This repo is intentionally small and
-portable: project repositories opt in, copy the templates they need, and call the
-validation workflow from CI.
+**Status:** v0.2 (2026-12-24). The SRS standard is based on the original
+[FortneyMFG/AgOpenGPS-Nexus](https://github.com/FortneyMFG/AgOpenGPS-Nexus) SRS workspace
+(`docs/development/SRS/`); see
+[`docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) for the
+source mapping and every deliberate extension/deviation.
 
 ## Start here
 
 | I want to… | Read |
 |---|---|
 | Understand what an SRS is and how it works | [`standards/srs/README.md`](standards/srs/README.md) |
-| See the rules for SRS documents, IDs, verification and traceability | [`standards/srs/standard.md`](standards/srs/standard.md) |
+| See the rules for SRS docs, IDs, verification and traceability | [`standards/srs/standard.md`](standards/srs/standard.md) |
+| See how this repo relates to AgOpenGPS-Nexus (and what we added/changed) | [`docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) |
 | Apply the SRS standard to hardware, electronics or embedded firmware | [`standards/srs/hardware-addendum.md`](standards/srs/hardware-addendum.md) |
 | Review an SRS or ADR | [`standards/srs/review-checklist.md`](standards/srs/review-checklist.md) |
-| Copy an SRS, option, ADR, charter or traceability template | [`templates/`](templates/) |
+| Copy upstream SRS templates (`00_ReadMe` … `05_ADR_Template`, compact) | [`templates/srs/`](templates/srs/) |
+| Copy a contributor `AGENTS.md`, doc template or profile template | [`templates/contributor/`](templates/contributor/), [`templates/docs/`](templates/docs/) |
 | Know how contributing, review, roles and licensing work | [`contributors/README.md`](contributors/README.md) |
 | Find or add a contributor profile | [`contributors/profiles/README.md`](contributors/profiles/README.md) |
 | Roll this into a project repository | [`docs/ADOPTION.md`](docs/ADOPTION.md) |
@@ -24,22 +28,26 @@ validation workflow from CI.
 
 ## Two SRS profiles
 
-The same rules apply at two scales; choose one per repository or per product area.
+The full profile is the AgOpenGPS-Nexus workspace standard. The compact profile is an org
+extension that uses the same conventions for small repos.
 
 | Profile | Use when | Shape | Minimum checks |
 |---|---|---|---|
-| **Compact** | A board, firmware component, library, single-subsystem feature or early project that needs one source of truth | One `SRS.md` with metadata, requirement tables and change log | Front matter, requirement tables, unique IDs, links, change log |
-| **Full** | A platform, multi-domain product or safety-relevant system with decisions and multiple owners | SRS workspace: overview, system slices, sections, options, ADRs, references and traceability matrix | Everything in compact plus traceability: every requirement is mapped to verification and status |
+| **Full (upstream standard)** | A platform, multi-domain product or safety-relevant system | `docs/development/SRS/`: `00_ReadMe.md`, `01_Project_Charter.md`, `02_System_Slices.md`, `03`–`05` templates, `sections/<NX_Domain>/` (with options/ADRs alongside), `references/`, `appendices/` | Inline metadata, upstream requirement/verification/traceability/change-log tables, canonical headers/IDs, links, traceability coverage |
+| **Compact (org extension)** | A board, firmware module, library, single subsystem or early project | One `SRS.md` using the same conventions | Inline metadata, canonical requirement table, unique IDs, links, change log |
 
-Both profiles use the same requirement grammar, ID scheme and verification vocabulary.
-A compact SRS can graduate to the full workspace without renumbering requirements.
+Both use the upstream requirement table columns (`ID | Priority | Category | Summary |
+Source / C-IDs | Key Metrics / Verification`), inline metadata headers (no YAML front matter
+in SRS docs), IDs (`R-<SECTION/DOMAIN>-<NNN>`, `O-`, `ADR-`) and `Date | Summary | Author |
+PR / Issue` change logs.
 
 ## Quick start
 
-1. Read [`standards/srs/README.md`](standards/srs/README.md) and pick compact or full.
-2. Copy the matching template(s) from [`templates/srs/`](templates/srs/) into your repo
-   (normally `docs/SRS.md` for compact or `docs/development/SRS/` for full).
-3. Add the reusable validation job to your repo, for example:
+1. Read [`standards/srs/README.md`](standards/srs/README.md) and pick full or compact.
+2. Copy the matching template(s) from [`templates/srs/`](templates/srs/):
+   - full: `00_ReadMe.md` … `05_ADR_Template.md` into `docs/development/SRS/`;
+   - compact: `templates/srs/compact/SRS.md` to `docs/SRS.md`.
+3. Add the reusable validation job to your repo:
 
    ```yaml
    name: SRS validation
@@ -56,6 +64,7 @@ A compact SRS can graduate to the full workspace without renumbering requirement
 
    ```bash
    python scripts/validate_srs.py --profile full docs/development/SRS
+   python scripts/validate_srs.py --profile compact docs/SRS.md
    ```
 
 Adoption steps, migration rules and branch-protection advice are in
@@ -66,9 +75,12 @@ Adoption steps, migration rules and branch-protection advice are in
 ```text
 engineering-standards/
 ├── standards/srs/          What an SRS is, the rules, hardware addendum, review checklist
-├── templates/              Copyable templates (SRS, options, ADRs, charter, docs, profile)
+├── templates/
+│   ├── srs/                00_ReadMe, 01_Project_Charter, 02_System_Slices, 03_Section_Template (verbatim upstream), 04_Option_Template (verbatim), 05_ADR_Template (verbatim), compact/SRS.md (extension)
+│   ├── contributor/        PROFILE.md (from AgOpenNexus docs/team), AGENTS.md (adapted from upstream)
+│   └── docs/               Generic doc template with upstream four-field front matter
 ├── contributors/           Contributor facts and contributor profiles
-├── docs/                   Adoption guide and provenance
+├── docs/                   Adoption guide, alignment with AgOpenGPS-Nexus, provenance
 ├── scripts/validate_srs.py Dependency-free SRS validator
 ├── examples/               Passing compact and full example workspaces
 └── .github/workflows/      Self-CI and the reusable srs-validate workflow
@@ -76,18 +88,13 @@ engineering-standards/
 
 ## What lives elsewhere
 
-- **Licensing, stewardship and intellectual-property policy:** the public
-  [`FortneyManufacturingLLC/governance`](https://github.com/FortneyManufacturingLLC/governance)
-  repo. This repo summarises the contributor-facing facts and links back to it.
+- **Original full Nexus SRS workspace:** [`FortneyMFG/AgOpenGPS-Nexus`](https://github.com/FortneyMFG/AgOpenGPS-Nexus)
+  (`docs/development/SRS/`). This repo extracts/copies the reusable standard and templates;
+  the Nexus repo remains the canonical source and reference content.
+- **Licensing, stewardship and intellectual-property policy:** [`FortneyManufacturingLLC/governance`](https://github.com/FortneyManufacturingLLC/governance).
 - **Organization profile and org-wide automation:** `FortneyManufacturingLLC/.github`.
-- **Product requirements, decisions and contributor profiles:** each project repo,
-  using the templates here. Project-specific facts stay with the project.
-- **Living project team rosters and roles:** project repos; the profile system here is
-  the shared format and import point.
-- **Original full Nexus SRS workspace:** the public
-  [`FortneyMFG/AgOpenGPS-Nexus`](https://github.com/FortneyMFG/AgOpenGPS-Nexus) repo
-  (`docs/development/SRS/`). This standards repo consolidates and simplifies that work;
-  see [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for the lineage.
+- **Product requirements, decisions and contributor profiles:** each project repo using
+  the templates here. Project-specific facts stay with the project.
 
 ## Licensing
 
@@ -99,5 +106,6 @@ This is a mixed-license repository; see [`LICENSE`](LICENSE) and
 | Documentation, templates and examples (`standards/`, `templates/`, `contributors/`, `docs/`, `examples/`, `README.md`) | CC-BY-SA-4.0 |
 | Validation scripts and workflows (`scripts/`, `.github/workflows/`) | GPL-3.0-only |
 
-`Copyright (c) 2026 Fortney Manufacturing LLC`. Third-party material remains under its own
-terms; see [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for the lineage of adapted material.
+`Copyright (c) 2026 Fortney Manufacturing LLC`. Third-party/upstream material remains under
+its own terms; see [`docs/PROVENANCE.md`](docs/PROVENANCE.md) and
+[`docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md).

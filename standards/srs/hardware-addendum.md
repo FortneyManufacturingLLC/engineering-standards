@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Hardware and Embedded SRS Addendum
-version: 0.1.0
+version: 0.2.0
 status: draft
 owner: Systems Engineering & Documentation
 authors:
@@ -10,15 +10,16 @@ created: 2026-12-24
 last_reviewed: 2026-12-24
 review_cycle: Quarterly
 license: CC-BY-SA-4.0
-notes: Additional SRS requirements for boards, electronics, firmware and manufacturing.
+notes: Org extension to the AgOpenGPS-Nexus-based SRS standard for boards, electronics, firmware and manufacturing.
 ---
 
 # Hardware and Embedded SRS Addendum
 
 This addendum supplements the [SRS Standard](standard.md) for hardware, electronics,
-embedded firmware, mechanical integration and manufacturing requirements. The same IDs,
-front matter, requirement tables, verification codes, review rules and change logs apply.
-What changes is the evidence and the honesty required about physical limits.
+embedded firmware, mechanical integration and manufacturing requirements. It is an **org
+extension**: AgOpenGPS-Nexus is a software/platform SRS, while projects such as CM5-AIO-V1
+also need physical requirements. The upstream templates, inline metadata, IDs, requirement
+table columns, verification, traceability and change-log conventions still apply.
 
 ## 1. Validation vocabulary
 
@@ -40,7 +41,7 @@ provisional value into a verified limit without evidence:
 Rules:
 
 - A target SHALL NOT be written as if it were validated. Use conditional wording and link
-  the validation gate or test plan.
+  the validation gate or test plan in the requirement's verification/evidence.
 - Every rating claim SHOULD cite the datasheet/system source (part, revision/date) and the
   conditions (temperature, current, voltage, duty cycle, airflow/heatsinking).
 - Operating range, absolute maximum and transient survival SHALL be distinct requirements.
@@ -49,8 +50,8 @@ Rules:
 
 ## 2. Requirement categories to cover
 
-Use the categories from [the standard](standard.md) and make sure the section explicitly
-addresses the categories that apply to the project:
+Use the upstream section template categories/subsections and make sure the section explicitly
+addresses the categories that apply:
 
 | Category | Typical requirements |
 |---|---|
@@ -85,19 +86,23 @@ apply to and whether the option is default, DNP or future.
 
 ## 4. Verification evidence for hardware
 
-| Method | Acceptable evidence |
-|---|---|
+In the upstream requirement table, put the method and pass criteria in **Key Metrics /
+Verification**; in the verification map/traceability put the artifact location. Recommended
+method codes:
+
+| Code | Method | Acceptable evidence |
+|---|---|---|
 | `I` Inspection | Schematic/PCB review record, pin-map conflict check, connector/footprint inspection, BOM population check, datasheet citation review |
 | `A` Analysis | Power/thermal/tolerance/worst-case calculation or simulation with assumptions, part numbers and margins recorded; note what is not modelled |
 | `T` Test | Named board/build and sample count, bench setup, instrument limits, test conditions, measured values, pass/fail threshold and raw data/report location |
 | `D` Demonstration | Field/bench demonstration of required behaviour under recorded conditions; note deviations observed |
 | `E` Evaluation | Trade-off study, sourcing snapshot, measurement campaign plan or decision record closing an open question |
 
-The traceability matrix Evidence column SHOULD link to a repository artifact path, test
-report ID, issue, or controlled document. A datasheet alone is usually inspection or
-analysis input, not proof that the assembled board meets the requirement. A SPICE result is
-analysis, not a bench pass unless the requirement explicitly allows analysis-only
-verification.
+The traceability table's **Verification Artifact** and **Implementation Reference** SHOULD
+link to a repository artifact path, test report ID, issue, or controlled document. A datasheet
+alone is usually inspection or analysis input, not proof that the assembled board meets the
+requirement. A SPICE result is analysis, not a bench pass unless the requirement explicitly
+allows analysis-only verification.
 
 For connector/pin requirements, include a **pin allocation or interface contract** that maps
 each contact to its requirement/group and lists reserved or DNP functions. Verify the
@@ -128,10 +133,10 @@ interrupts, options) rather than assuming GPIO count proves feasibility.
   if they were the same pool.
 - Distinguish component price from complete assembly cost; include assembly fees, package
   escape/stackup, external clocks/regulators/ADCs, programming and test where relevant.
-- BOM cost targets are requirements or benchmarks? State which. A target is `A`/`E` until a
-  dated priced BOM exists.
+- BOM cost targets are requirements or benchmarks? State which. A target is analysis/evaluation
+  until a dated priced BOM exists.
 - Fallback components/options SHALL be documented where a preferred part is a single source
-  or has thin stock; verify pin/package compatibility does not assume drop-in equivalence.
+  or has thin stock; do not assume drop-in equivalence from pin/package compatibility.
 
 ## 7. Baseline audit and change control
 
@@ -162,6 +167,6 @@ across a board):
 
 ## Change Log
 
-| Version | Date | Changes | Author | PR / Issue |
-|---|---|---|---|---|
-| 0.1.0 | 2026-12-24 | Initial hardware/embedded SRS addendum: validation vocabulary, categories, verification evidence, safety, sourcing, baseline audit and scaling gates. | Jon Fortney | |
+| Date | Summary | Author | PR / Issue |
+|---|---|---|---|
+| 2026-12-24 | Rebased addendum on the AgOpenGPS-Nexus requirements/verification/traceability conventions (Summary, Key Metrics / Verification, Verification Artifact, inline change log). | Jon Fortney | |

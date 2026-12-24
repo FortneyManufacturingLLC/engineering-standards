@@ -157,7 +157,7 @@ Use evidence proportional to the change. Useful forms:
 
 "Works on my machine", "should be fine" and "tested" without scope are not evidence. State
 limitations honestly: partial test coverage, unverified hardware, assumptions and follow-up
-issues belong in the PR and, where they affect requirements, in the SRS/traceability matrix.
+issues belong in the PR and, where they affect requirements, in the SRS traceability table.
 
 ## AI / agent-assisted contributions
 
@@ -194,7 +194,8 @@ profiles factual and respectful; update them when roles/projects change.
 |---|---|
 | Org licensing/stewardship/IP policy | [`FortneyManufacturingLLC/governance`](https://github.com/FortneyManufacturingLLC/governance) |
 | SRS model and rules | [`standards/srs/README.md`](../standards/srs/README.md), [`standard.md`](../standards/srs/standard.md) |
-| SRS/hardware templates | [`templates/srs/`](../templates/srs/) |
+| SRS/hardware templates | [`templates/srs/`](../templates/srs/), [`templates/contributor/AGENTS.md`](../templates/contributor/AGENTS.md) |
+| Why the SRS standard looks the way it does | [`docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](../docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) |
 | Adoption guide + validator workflow | [`docs/ADOPTION.md`](../docs/ADOPTION.md) |
 | Org profile & org automation | [`FortneyManufacturingLLC/.github`](https://github.com/FortneyManufacturingLLC/.github) |
 | Security reporting | Repository `SECURITY.md` / org security policy; report privately |
