@@ -414,10 +414,33 @@ See [`docs/MARKDOWN_STYLE.md`](../../docs/MARKDOWN_STYLE.md) for the readability
 at-a-glance cards, portable callout vocabulary, small tables, good/weak examples, diagrams,
 decision cards, generated content notices, typography and link hygiene.
 
+## 13. Capability decomposition and document responsibilities
+
+Subsequent capability requirements are split across documents by responsibility:
+
+| Document | Responsibility |
+|---|---|
+| Functional SRS | Required capabilities, behavior, performance and logical resource requirements. |
+| Hardware SRS | Electrical capabilities and constraints necessary to satisfy functional requirements. |
+| ADR | Implementation methodology, component selection, circuit topology and engineering trade-offs. |
+| Pin allocation | Physical pin assignments, quantities and resource conflicts. |
+| Verification specification | Test procedures and acceptance criteria demonstrating requirements compliance. |
+
+**Example:** a section-control requirement might specify switching a 24 V inductive load at
+1 A using one external GPIO. The GPIO-M hardware requirements inherit that capability, while
+the ADR determines the driver IC, protection circuitry and implementation.
+
+Requirements should constrain the design only as much as necessary to achieve the intended
+functionality. Keep each capability document simple and specific; link related SRS documents
+rather than merging scopes. Use the resource requirements table (`Resource | Quantity`) for
+logical resources, external connector pins and physical MCU pins (physical pins determined by
+ADR).
+
 ## Change Log
 
 | Version | Date | Changes | Author | PR / Issue |
 |---|---|---|---|---|
+| 0.3.2 | 2026-12-24 | Added capability decomposition/document-responsibility convention and resource-requirements table guidance. | Jon Fortney | |
 | 0.3.0 | 2026-12-24 | Added reports/evidence/quality tooling section, requirement quality examples, Markdown style guide, new templates (evidence register, hazard trace, interfaces, ADR decision card, agent playbook) and mixed-modal validator warning. | Jon Fortney | |
 | 0.2.0 | 2026-12-24 | Re-based standard on AgOpenGPS-Nexus upstream: inline metadata (no mandatory YAML in SRS docs), upstream workspace layout/filenames, canonical requirement/source/verification/traceability/change-log columns, section traceability instead of mandatory global matrix, upstream template alignment; compact profile and validator retained as org extensions. | Jon Fortney | |
 | 0.1.0 | 2026-12-24 | Initial SRS standard: metadata, profiles, IDs, requirement tables, verification, traceability, sections/options/ADRs, review levels and validator rules. | Jon Fortney | |

@@ -80,6 +80,7 @@ translation.
 | **Reports & manifest tooling** | Generates health, evidence/waiver register, index, machine-readable manifest and change-impact reports from canonical tables; `--check` in CI. | `scripts/srs_report.py`, `.github/workflows/srs-report.yml` |
 | **Evidence / hazard / interface / decision-card templates** | Optional companion artifacts for verification evidence, hazard trace, cross-repo interfaces and scannable ADR cards. | `templates/srs/EVIDENCE_REGISTER.md`, `HAZARD_TRACE.md`, `INTERFACES.md`, `ADR_DECISION_CARD.md` |
 | **Agent playbook + Markdown style guide** | Safe agent commands/rules for SRS work and readability conventions for docs. | `templates/contributor/AGENT_PLAYBOOK.md`, `docs/MARKDOWN_STYLE.md` |
+| **Capability decomposition convention** | Splits functional SRS, hardware SRS, ADR, pin allocation and verification specification responsibilities; adds resource-requirements table guidance. | `standards/srs/standard.md` §13, `templates/srs/compact/SRS.md` |
 | **Adoption / provenance docs** | Explains how to roll the standard into repos and preserves lineage/credit. | `docs/ADOPTION.md`, `docs/PROVENANCE.md` |
 
 ## 3. What changed from the first draft (v0.1) of this repo

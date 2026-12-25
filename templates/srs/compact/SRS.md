@@ -68,6 +68,20 @@
 > **Example — weak vs better:** "Output is fast." → "Output reaches steady state within
 > 10 ms of enable at 25 °C." See the [Markdown style guide](../../docs/MARKDOWN_STYLE.md).
 
+### Resource requirements
+
+| Resource | Quantity |
+|---|---|
+| Logical [resource] | [N] |
+| External connector pins required | [N] |
+| Physical MCU pins | Determined by ADR |
+
+> **Capability decomposition:** this functional SRS states required capabilities, behavior,
+> performance and logical resources. Electrical constraints belong in the hardware SRS,
+> implementation choices in ADRs, physical pin assignments in the pin allocation, and test
+> procedures/acceptance criteria in the verification specification. Constrain the design
+> only as much as necessary to achieve the intended functionality.
+
 ### 3.1 Requirement Sources & Rationale
 
 | Req ID | Source (issue/discussion/standard) | Rationale (one line) |
