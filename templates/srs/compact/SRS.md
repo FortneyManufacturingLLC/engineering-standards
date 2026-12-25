@@ -153,6 +153,12 @@
 |---|---|---|---|---|---|
 | `HAZ-001` | [What can go wrong] | `R-[DOMAIN]-000` | [Mitigation] | [Test/analysis or TBD] | planned |
 
+## 10. Open requirements
+
+| ID | Open requirement / question | Owner / next step |
+|---|---|---|
+| OPEN-[DOMAIN]-1 | [Unresolved functional or performance requirement] | [Owner / ADR / test] |
+
 ## Change Log
 
 | Date | Summary | Author | PR / Issue |

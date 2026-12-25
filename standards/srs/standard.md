@@ -441,10 +441,30 @@ rather than merging scopes. Use the resource requirements table (`Resource | Qua
 logical resources, external connector pins and physical MCU pins (physical pins determined by
 ADR).
 
+## 14. Capability section convention
+
+For each capability, where applicable, structure the document/section as:
+
+| Section | Content |
+|---|---|
+| Purpose | Why the capability exists |
+| Functional requirements | What the system shall or should accomplish |
+| Performance requirements | Measurable electrical or operational requirements |
+| Resource requirements | Logical resources and external pins required per instance |
+| Implementation Option 1 | V5 Reference Board implementation |
+| Implementation Option 2+ | Alternative or improved implementations |
+| ADR scope | Decisions requiring engineering evaluation |
+| Open requirements | Unresolved functional or performance requirements |
+
+Keep each capability document simple and specific. Implementation options are informative
+until an ADR adopts one; unresolved items belong in Open requirements rather than being
+silently omitted.
+
 ## Change Log
 
 | Version | Date | Changes | Author | PR / Issue |
 |---|---|---|---|---|
+| 0.3.3 | 2026-12-24 | Added capability section convention (Purpose, Functional/Performance/Resource requirements, Implementation Options, ADR scope, Open requirements) and Open requirements template section. | Jon Fortney | |
 | 0.3.2 | 2026-12-24 | Added capability decomposition/document-responsibility convention and resource-requirements table guidance. | Jon Fortney | |
 | 0.3.0 | 2026-12-24 | Added reports/evidence/quality tooling section, requirement quality examples, Markdown style guide, new templates (evidence register, hazard trace, interfaces, ADR decision card, agent playbook) and mixed-modal validator warning. | Jon Fortney | |
 | 0.2.0 | 2026-12-24 | Re-based standard on AgOpenGPS-Nexus upstream: inline metadata (no mandatory YAML in SRS docs), upstream workspace layout/filenames, canonical requirement/source/verification/traceability/change-log columns, section traceability instead of mandatory global matrix, upstream template alignment; compact profile and validator retained as org extensions. | Jon Fortney | |
