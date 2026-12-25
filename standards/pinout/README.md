@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Capability Registry and Pinout Renderer
-version: 0.3.0
+version: 0.4.0
 status: draft
 owner: Systems Engineering & Documentation
 authors:
@@ -124,6 +124,9 @@ capability boxes, add `views` plus physical row geometry on each connector:
   row spacing follows the tallest cell in each row. `ordered` lists pins in numerical order
   in two columns (first half, then second half), with every capability for that pin shown as
   its own box in the pin's row.
+- Multi-view canvases are sized for legibility (2000 units wide for board/cable, 1700 for
+  ordered) with larger labels, boxes and legend; HTML displays the SVG at natural size with
+  a scrollable view panel rather than shrinking it to fit a narrow window.
 
 ## 2. Conformance rule
 
@@ -218,3 +221,4 @@ python scripts/render_pinout.py \
 | 2026-12-24 | Initial capability registry + pinout manifest + SVG/HTML renderer scaffold and synthetic demo. | Jon Fortney | |
 | 2026-12-25 | Add opt-in multi-view capability-box rendering: board connector face, mirrored cable connector face, numerical pin order, color-keyed boxes, per-capability boxes and view tabs; legacy manifests unchanged. | Jon Fortney | |
 | 2026-12-25 | Render one box per capability for every pin (multi-capability pin cells): neutral pin header plus stacked/flowed capability boxes in board, cable-mirror and two-column ordered views; compact multi-column legend. | Jon Fortney | |
+| 2026-12-25 | Increase multi-view legibility: full-size 2000/1700 canvas, larger type and capability boxes, six-column legend, scrollable HTML view panels instead of shrink-to-fit. | Jon Fortney | |
