@@ -31,6 +31,8 @@ source mapping and every deliberate extension/deviation.
 | Find or add a contributor profile | [`contributors/profiles/README.md`](contributors/profiles/README.md) |
 | Roll this into a project repository | [`docs/ADOPTION.md`](docs/ADOPTION.md) |
 | Run the validator locally or in CI | [`scripts/validate_srs.py`](scripts/validate_srs.py) |
+| Generate health / evidence / index / manifest / impact reports | [`scripts/srs_report.py`](scripts/srs_report.py) |
+| Read the Markdown styling conventions | [`docs/MARKDOWN_STYLE.md`](docs/MARKDOWN_STYLE.md) |
 | See where this material came from | [`docs/PROVENANCE.md`](docs/PROVENANCE.md) |
 
 ## Two SRS profiles

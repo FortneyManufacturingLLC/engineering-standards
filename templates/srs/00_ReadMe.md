@@ -26,6 +26,16 @@ Think of the SRS as the map and the ADRs as the signposts we install along the r
 
 Returning contributors can skip straight to sections flagged "Under review" or "Ready for ADR" to catch the latest work-in-progress discussions.
 
+## At a glance
+
+| Item | Summary |
+|---|---|
+| Status | [Drafting / Under review / Decided] |
+| Sections | [N] active sections across [domains] |
+| ADRs | [N] accepted / [N] proposed |
+| Open items | [Link to open questions/risks or "none"] |
+| Generated reports | [health](srs-health.md) · [evidence](srs-evidence.md) · [index](srs-index.md) |
+
 ## Revision log
 
 | Date | Summary | Key slices |

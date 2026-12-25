@@ -317,7 +317,7 @@ The validator implements the rules above for the full profile (AgOpenGPS-Nexus w
 - validates section/option/ADR inline status lines and change logs (`Date`, `Summary`,
   `Author`; `PR / Issue` recommended);
 - requires canonical requirement-table columns, valid/unique `R-...` IDs, allowed priorities
-  and non-empty fields; warns on weak words;
+  and non-empty fields; warns on weak words and mixed modal levels in a Summary;
 - requires a canonical traceability table for every section that defines requirements and
   verifies every requirement in that section appears in it;
 - skips `*_Template.md` files, dot-directories, `node_modules/` and sample/schema asset
@@ -355,9 +355,65 @@ When graduating compact → full:
 5. Add a project `AGENTS.md` from the template if the repo uses task tickets/human QA.
 6. Re-run the validator in `full` mode.
 
+## 10. Reports, evidence and quality tooling
+
+`scripts/srs_report.py` generates deterministic companion artifacts from the canonical
+requirement tables (compact or full profile):
+
+| Output | What it gives you |
+|---|---|
+| `--manifest-out` | Machine-readable JSON manifest of requirements, sections, ADRs, options and evidence status |
+| `--health-out` | SRS health report: counts by priority/section, verification coverage, TBDs, decision index |
+| `--evidence-out` | Verification evidence & waiver register (`Requirement ID \| Priority \| Verification \| Evidence \| Status \| Waiver`); preserves existing evidence/status/waiver rows on regeneration |
+| `--index-out` | Generated section/requirement index (replaces hand-maintained catalogs) |
+| `--impact-out --base-ref <ref>` | Change-impact report vs a git ref: added/changed/removed requirements and review checklist |
+| `--check` | Fails if generated files are missing or stale (use in CI) |
+
+Rules:
+
+- Generated files carry a `GENERATED FILE - do not edit by hand` notice; edit the SRS or
+  evidence register and regenerate. Commit generated reports alongside the SRS so readers
+  see them on GitHub.
+- **Evidence:** a requirement is `verified` only when concrete evidence is linked;
+  `planned`/`TBD` rows are open work; `waived` rows name reason and approver. Never mark a
+  requirement verified without an artifact.
+- **Hazard trace** (`templates/srs/HAZARD_TRACE.md`) links hazards/failure modes to
+  requirements, mitigations and verification evidence. It is a trace aid, not a
+  certification.
+- **Interfaces / cross-repo index** (`templates/srs/INTERFACES.md`) links external systems,
+  repos and contracts so interface requirements cannot drift apart silently.
+- **Decision card** (`templates/srs/ADR_DECISION_CARD.md`) is an optional org extension to
+  prepend to new ADRs; upstream `05_ADR_Template.md` stays verbatim.
+- **Agent playbook** (`templates/contributor/AGENT_PLAYBOOK.md`) gives agents safe commands
+  and rules: never invent requirements/evidence, never auto-mark verified, never renumber
+  IDs, never hand-edit generated files.
+- **Fitness functions:** where practical, encode important decisions as automated checks
+  (schema/contract tests, performance budgets, pin/interface matrix checks) and reference
+  the requirement IDs in test/report names so coverage is computable.
+
+## 11. Requirement quality examples
+
+| Weak | Better |
+|---|---|
+| Output is fast. | Output reaches steady state within 10 ms of enable at 25 °C. |
+| Support CAN. | The controller provides one CAN FD interface on pins 29/30 at 1 Mbit/s. |
+| Handle faults safely. | Outputs enter the safe state within 10 ms of hardware inhibit assertion. |
+| The board is automotive compatible. | The board operates from a nominal 12 V automotive supply (8–36 V continuous, subject to validation). |
+| Uses appropriate protection. | Inputs survive reverse polarity and load-dump transients per the validated protection analysis. |
+
+Keep one observable behaviour per row; split compound requirements where practical. Mixed
+modal levels in one Summary (e.g. MUST and MAY) trigger a validator warning.
+
+## 12. Markdown styling
+
+See [`docs/MARKDOWN_STYLE.md`](../../docs/MARKDOWN_STYLE.md) for the readability conventions:
+at-a-glance cards, portable callout vocabulary, small tables, good/weak examples, diagrams,
+decision cards, generated content notices, typography and link hygiene.
+
 ## Change Log
 
 | Version | Date | Changes | Author | PR / Issue |
 |---|---|---|---|---|
+| 0.3.0 | 2026-12-24 | Added reports/evidence/quality tooling section, requirement quality examples, Markdown style guide, new templates (evidence register, hazard trace, interfaces, ADR decision card, agent playbook) and mixed-modal validator warning. | Jon Fortney | |
 | 0.2.0 | 2026-12-24 | Re-based standard on AgOpenGPS-Nexus upstream: inline metadata (no mandatory YAML in SRS docs), upstream workspace layout/filenames, canonical requirement/source/verification/traceability/change-log columns, section traceability instead of mandatory global matrix, upstream template alignment; compact profile and validator retained as org extensions. | Jon Fortney | |
 | 0.1.0 | 2026-12-24 | Initial SRS standard: metadata, profiles, IDs, requirement tables, verification, traceability, sections/options/ADRs, review levels and validator rules. | Jon Fortney | |

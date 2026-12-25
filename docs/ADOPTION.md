@@ -138,6 +138,24 @@ Notes:
   branch plus at least one non-author approval; do not allow direct pushes for `L3`/`L4`
   SRS/ADR paths if your plan supports it.
 - Local runs need any Python 3.9+ installation and no `pip install`.
+- **Generated reports:** `scripts/srs_report.py` produces the health report, manifest,
+  evidence/waiver register, index and change-impact report. Commit them with the SRS and
+  check they are current in CI with the reusable report workflow:
+
+  ```yaml
+  jobs:
+    srs-reports:
+      uses: FortneyManufacturingLLC/engineering-standards/.github/workflows/srs-report.yml@v0.3.0
+      with:
+        srs-path: docs/srs.md
+        profile: compact
+        manifest-path: docs/srs-manifest.json
+        health-path: docs/srs-health.md
+        evidence-path: docs/srs-evidence.md
+        index-path: docs/srs-index.md
+  ```
+
+  Do not hand-edit generated files; edit the SRS/evidence register and regenerate.
 
 ## 6. Migrating an existing SRS (including AgOpenGPS-Nexus)
 

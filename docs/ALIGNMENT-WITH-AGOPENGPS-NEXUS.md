@@ -77,6 +77,9 @@ translation.
 | **`AGENTS.md` template** | Upstream's AGENTS.md is a strong project workflow; this provides a blank reusable template for new repos. | `templates/contributor/AGENTS.md` |
 | **Generic doc template** | Upstream has no standalone generic doc template outside SRS; this uses the upstream four-field front matter. | `templates/docs/DOC_TEMPLATE.md` |
 | **Review checklist** | Condenses the upstream template's checks plus org review/evidence rules into one reusable list. | `standards/srs/review-checklist.md` |
+| **Reports & manifest tooling** | Generates health, evidence/waiver register, index, machine-readable manifest and change-impact reports from canonical tables; `--check` in CI. | `scripts/srs_report.py`, `.github/workflows/srs-report.yml` |
+| **Evidence / hazard / interface / decision-card templates** | Optional companion artifacts for verification evidence, hazard trace, cross-repo interfaces and scannable ADR cards. | `templates/srs/EVIDENCE_REGISTER.md`, `HAZARD_TRACE.md`, `INTERFACES.md`, `ADR_DECISION_CARD.md` |
+| **Agent playbook + Markdown style guide** | Safe agent commands/rules for SRS work and readability conventions for docs. | `templates/contributor/AGENT_PLAYBOOK.md`, `docs/MARKDOWN_STYLE.md` |
 | **Adoption / provenance docs** | Explains how to roll the standard into repos and preserves lineage/credit. | `docs/ADOPTION.md`, `docs/PROVENANCE.md` |
 
 ## 3. What changed from the first draft (v0.1) of this repo

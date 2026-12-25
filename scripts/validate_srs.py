@@ -440,6 +440,30 @@ class Validator:
                         f"{rid}: weak word '{weak.group(0)}' in Summary — quantify or define it",
                         severity="warning",
                     )
+                modal_types = set()
+                for modal in re.finditer(
+                    r"\b(MUST\s+NOT|SHALL\s+NOT|SHOULD\s+NOT|MUST|SHALL|SHOULD|MAY)\b",
+                    summary,
+                ):
+                    word = re.sub(r"\s+", " ", modal.group(1).upper())
+                    if word in ("MUST NOT", "SHALL NOT"):
+                        modal_types.add("MUST NOT")
+                    elif word == "SHOULD NOT":
+                        modal_types.add("SHOULD NOT")
+                    elif word in ("MUST", "SHALL"):
+                        modal_types.add("MUST")
+                    elif word == "SHOULD":
+                        modal_types.add("SHOULD")
+                    else:
+                        modal_types.add("MAY")
+                if len(modal_types) > 1:
+                    self.add(
+                        path,
+                        line_no,
+                        f"{rid}: Summary mixes modal levels ({', '.join(sorted(modal_types))}) — "
+                        "consider splitting the requirement or keeping one priority",
+                        severity="warning",
+                    )
         return defined
 
     def validate_traceability_tables(

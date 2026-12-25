@@ -19,8 +19,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile validator
-        run: python3 -m py_compile scripts/validate_srs.py
+      - name: Compile validator and report generator
+        run: python3 -m py_compile scripts/validate_srs.py scripts/srs_report.py
 
       - name: Check upstream template hashes
         run: python3 scripts/check_upstream_templates.py
@@ -30,3 +30,26 @@ jobs:
 
       - name: Validate full example
         run: python3 scripts/validate_srs.py --profile full examples/full
+
+      - name: Check report generator on examples
+        run: |
+          python3 scripts/srs_report.py --profile compact examples/compact/SRS.md \
+            --manifest-out "$RUNNER_TEMP/compact-manifest.json" \
+            --health-out "$RUNNER_TEMP/compact-health.md" \
+            --evidence-out "$RUNNER_TEMP/compact-evidence.md" \
+            --index-out "$RUNNER_TEMP/compact-index.md"
+          python3 scripts/srs_report.py --profile compact examples/compact/SRS.md \
+            --manifest-out "$RUNNER_TEMP/compact-manifest.json" \
+            --health-out "$RUNNER_TEMP/compact-health.md" \
+            --evidence-out "$RUNNER_TEMP/compact-evidence.md" \
+            --index-out "$RUNNER_TEMP/compact-index.md" --check
+          python3 scripts/srs_report.py --profile full examples/full \
+            --manifest-out "$RUNNER_TEMP/full-manifest.json" \
+            --health-out "$RUNNER_TEMP/full-health.md" \
+            --evidence-out "$RUNNER_TEMP/full-evidence.md" \
+            --index-out "$RUNNER_TEMP/full-index.md"
+          python3 scripts/srs_report.py --profile full examples/full \
+            --manifest-out "$RUNNER_TEMP/full-manifest.json" \
+            --health-out "$RUNNER_TEMP/full-health.md" \
+            --evidence-out "$RUNNER_TEMP/full-evidence.md" \
+            --index-out "$RUNNER_TEMP/full-index.md" --check

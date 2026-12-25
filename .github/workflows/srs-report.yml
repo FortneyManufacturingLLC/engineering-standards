@@ -1,0 +1,78 @@
+name: Reusable - SRS reports check
+
+on:
+  workflow_call:
+    inputs:
+      srs-path:
+        description: "Path to a compact SRS file or an SRS workspace directory"
+        required: true
+        type: string
+      profile:
+        description: "Validation profile: compact or full"
+        required: false
+        default: compact
+        type: string
+      manifest-path:
+        description: "Generated manifest path"
+        required: false
+        default: docs/srs-manifest.json
+        type: string
+      health-path:
+        description: "Generated health report path"
+        required: false
+        default: docs/srs-health.md
+        type: string
+      evidence-path:
+        description: "Generated evidence/waiver register path"
+        required: false
+        default: docs/srs-evidence.md
+        type: string
+      index-path:
+        description: "Generated index path"
+        required: false
+        default: docs/srs-index.md
+        type: string
+      standards-ref:
+        description: "Ref of FortneyManufacturingLLC/engineering-standards to use"
+        required: false
+        default: main
+        type: string
+      python-version:
+        description: "Python version used to run the report generator"
+        required: false
+        default: "3.12"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project repository
+        uses: actions/checkout@v7
+
+      - name: Check out engineering standards
+        uses: actions/checkout@v7
+        with:
+          repository: FortneyManufacturingLLC/engineering-standards
+          ref: ${{ inputs.standards-ref }}
+          path: .engineering-standards
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Check generated SRS reports are up to date
+        run: |
+          python3 .engineering-standards/scripts/srs_report.py \
+            --profile "${{ inputs.profile }}" \
+            "${{ inputs.srs-path }}" \
+            --manifest-out "${{ inputs.manifest-path }}" \
+            --health-out "${{ inputs.health-path }}" \
+            --evidence-out "${{ inputs.evidence-path }}" \
+            --index-out "${{ inputs.index-path }}" \
+            --check

@@ -53,6 +53,13 @@ classified in [`ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](ALIGNMENT-WITH-AGOPENGPS-NEX
 
 ## Next — tooling and process
 
+- [x] Reports & manifest tooling (`scripts/srs_report.py`): health, evidence/waiver register,
+      index, manifest, change-impact report, `--check` mode.
+- [x] Requirement quality warnings (weak words, mixed modal levels) + good/weak examples.
+- [x] New templates: evidence register, hazard trace, interfaces, ADR decision card, agent
+      playbook, Markdown style guide.
+- [x] CM5-AIO-V1 built with generated reports + companion docs (health, manifest, evidence,
+      index, impact, interfaces, hazards).
 - [ ] Validator hardening after pilots: ADR supersession/cross-link checks, index/catalog
       consistency, optional job summary/report artifact.
 - [ ] Decide if compact profile should gain inline traceability table requirement.
