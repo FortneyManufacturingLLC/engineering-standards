@@ -622,12 +622,16 @@ def _render_pin_cell(
                 f'fill="{state["fill"]}" stroke="{state["stroke"]}" stroke-width="1.6"{state["dash"]}/>'
             )
             parts.append(
-                f'<text x="{x + 17:.1f}" y="{cy + 18:.1f}" font-size="{label_fs}" font-weight="700" '
+                f'<rect x="{x + 11:.1f}" y="{cy + 6:.1f}" width="4" height="{box_h - 12:.1f}" rx="2" '
+                f'fill="{state["stroke"]}"/>'
+            )
+            parts.append(
+                f'<text x="{x + 20:.1f}" y="{cy + 18:.1f}" font-size="{label_fs}" font-weight="700" '
                 f'fill="{state["text"]}">{esc(label)}</text>'
             )
             if rating:
                 parts.append(
-                    f'<text x="{x + 17:.1f}" y="{cy + 33:.1f}" font-size="9.2" '
+                    f'<text x="{x + 20:.1f}" y="{cy + 33:.1f}" font-size="9.2" '
                     f'fill="{state["text"]}" opacity="0.86">{esc(rating)}</text>'
                 )
             if members:
@@ -952,12 +956,16 @@ def _ordered_pin_row(
             )
             if grouped:
                 parts.append(
-                    f'<text x="{cx + 12:.1f}" y="{cy + 15.5:.1f}" font-size="10.8" '
+                    f'<rect x="{cx + 5:.1f}" y="{cy + 6:.1f}" width="4" height="{chip_h - 12:.1f}" rx="2" '
+                    f'fill="{state["stroke"]}"/>'
+                )
+                parts.append(
+                    f'<text x="{cx + 16:.1f}" y="{cy + 15.5:.1f}" font-size="10.8" '
                     f'font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
                 )
                 if rating:
                     parts.append(
-                        f'<text x="{cx + 12:.1f}" y="{cy + 29.5:.1f}" font-size="9.0" '
+                        f'<text x="{cx + 16:.1f}" y="{cy + 29.5:.1f}" font-size="9.0" '
                         f'fill="{state["text"]}" opacity="0.86">{esc(rating)}</text>'
                     )
                 if members:
@@ -1137,8 +1145,8 @@ def _finish_svg(width: int, height: float, title: str, body: List[str]) -> str:
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height:.0f}" '
         f'viewBox="0 0 {width} {height:.0f}" role="img" aria-label="{esc(title)}">',
-        "<style>text { font-family: 'Segoe UI', Arial, sans-serif; } .cap-group { cursor: pointer; } .cap-group:hover rect { opacity: 0.92; }</style>",
-        f'<rect width="{width}" height="{height:.0f}" fill="#f7f9fb"/>',
+        "<style>text { font-family: 'Segoe UI', Arial, sans-serif; } .cap-group { cursor: pointer; } .cap-group:hover, .cap-group:focus { filter: brightness(1.03) drop-shadow(0 3px 6px rgba(16,42,67,.22)); outline: none; }</style>",
+        f'<rect width="{width}" height="{height:.0f}" fill="#f8fafc"/>',
     ]
     parts.extend(body)
     parts.append("</svg>")
@@ -1232,7 +1240,8 @@ def render_multiview_html(
         panels.append(f'<div class="view-panel panel-{esc(vid)}">{rendered_views[vid]}</div>')
         dynamic_css.append(
             f'#pinview-{vid}:checked ~ .view-tabs label[for="pinview-{vid}"] '
-            f'{{ background: #fff; color: #102a43; border-color: #9fb3c8; }}'
+            f'{{ color: #04121f; background: linear-gradient(135deg, #7dd3fc, #22d3ee); '
+            f'box-shadow: 0 6px 18px rgba(34, 211, 238, .28); }}'
         )
         dynamic_css.append(
             f'#pinview-{vid}:checked ~ .view-panels .panel-{vid} {{ display: block; }}'
@@ -1394,6 +1403,10 @@ def render_multiview_html(
 })();
 </script>
 """.replace("__PINOUT_CAPABILITIES_JSON__", js_json)
+    pin_count = sum(len(conn.get("pins", [])) for conn in pinout.get("connectors", []))
+    cap_count = len(capabilities)
+    view_count = len(view_entries)
+    eyebrow = str(pinout.get("eyebrow") or "Capability pinout preview")
     css_extra = "\n  ".join(dynamic_css)
     return f"""<!doctype html>
 <html lang="en">
@@ -1402,52 +1415,104 @@ def render_multiview_html(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <style>
-  body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; background: #f7f9fb; color: #102a43; }}
-  h1 {{ margin: 0 0 4px; font-size: 24px; }}
-  .subtitle {{ color: #486581; margin-bottom: 10px; }}
+  :root {{ --bg:#07111f; --text:#e6eef8; --muted:#94a3b8; --line:rgba(148,163,184,.18); --accent:#38bdf8; --accent-2:#22d3ee; }}
+  * {{ box-sizing: border-box; }}
+  html {{ background: var(--bg); }}
+  body {{ font-family: 'Segoe UI', Inter, system-ui, -apple-system, Arial, sans-serif; margin: 0; padding: 30px clamp(16px, 3.8vw, 48px) 48px; min-height: 100vh; color: var(--text); -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(1100px 520px at 8% -12%, rgba(56,189,248,.20), transparent 62%),
+      radial-gradient(900px 520px at 96% -4%, rgba(99,102,241,.18), transparent 58%),
+      linear-gradient(160deg, #07111f 0%, #0a172b 55%, #081423 100%);
+    background-attachment: fixed; }}
+  .hero, .workspace {{ max-width: 1680px; margin-left: auto; margin-right: auto; }}
+  .hero {{ margin-bottom: 22px; }}
+  .eyebrow {{ display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid rgba(125,211,252,.35); border-radius: 999px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #7dd3fc; background: rgba(14,116,144,.18); }}
+  .eyebrow::before {{ content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 12px var(--accent-2); }}
+  h1 {{ margin: 14px 0 8px; font-size: clamp(30px, 3.2vw, 46px); line-height: 1.07; letter-spacing: -.025em; font-weight: 800; background: linear-gradient(100deg, #f8fafc 0%, #bae6fd 55%, #67e8f9 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }}
+  .subtitle {{ color: #a9bdd4; font-size: 15px; line-height: 1.55; max-width: 1150px; }}
+  .meta {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }}
+  .meta-pill {{ display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(148,163,184,.08); color: #cbd5e1; font-size: 12px; }}
+  .meta-pill strong {{ color: #f8fafc; font-size: 13px; }}
+  .meta-pill.accent {{ border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); color: #fcd34d; }}
+  .view-hint {{ display: flex; align-items: flex-start; gap: 8px; color: #9fb6cf; font-size: 12.5px; line-height: 1.5; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(15,27,46,.62); }}
+  .view-hint::before {{ content: "✦"; color: var(--accent-2); flex-shrink: 0; }}
   .views {{ position: relative; }}
   .view-radio {{ position: absolute; opacity: 0; pointer-events: none; }}
-  .view-tabs {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }}
-  .view-tabs label {{ cursor: pointer; padding: 8px 14px; border: 1px solid #bcccdc; border-radius: 8px 8px 0 0; background: #eef4f8; color: #243b53; font-size: 13px; font-weight: 600; }}
-  .view-panel {{ display: none; background: #fff; border: 1px solid #d9e2ec; border-radius: 0 10px 10px 10px; padding: 12px; overflow: auto; }}
-  .view-panel svg {{ display: block; max-width: none; height: auto; }}
-  .view-hint {{ color: #627d98; font-size: 12px; margin-top: 10px; }}
+  .view-tabs {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 6px; width: fit-content; max-width: 100%; background: rgba(15,27,46,.78); border: 1px solid var(--line); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.22); }}
+  .view-tabs label {{ cursor: pointer; padding: 9px 16px; border-radius: 10px; color: #a8bbd1; font-size: 13px; font-weight: 600; letter-spacing: .01em; transition: color .15s, background .15s, box-shadow .15s; }}
+  .view-tabs label:hover {{ color: #e2e8f0; background: rgba(148,163,184,.10); }}
   {css_extra}
-  table {{ border-collapse: collapse; width: 100%; margin-top: 22px; background: #fff; }}
-  th, td {{ border: 1px solid #d9e2ec; padding: 6px 9px; text-align: left; font-size: 13px; vertical-align: top; }}
-  th {{ background: #eef4f8; }}
-  code {{ font-size: 12px; }}
-  .swatch {{ display: inline-block; width: 12px; height: 12px; border: 2px solid #999; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }}
-  .status {{ padding: 2px 7px; border-radius: 10px; color: #fff; font-size: 11px; font-weight: 600; }}
-  .status.verified {{ background: #2e7d32; }}
-  .status.partial {{ background: #ef6c00; }}
-  .status.proposed {{ background: #757575; }}
-  .status.failed {{ background: #c62828; }}
-  .status.invalid {{ background: #b71c1c; }}
-  .rating-notes {{ color: #486581; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }}
-  .note {{ color: #627d98; font-size: 12px; margin-top: 12px; line-height: 1.45; }}
+  .view-panel {{ display: none; background: #f8fafc; border: 1px solid rgba(125,211,252,.28); border-radius: 18px; padding: 18px; overflow: auto; box-shadow: 0 24px 70px rgba(0,0,0,.44), 0 1px 0 rgba(255,255,255,.08) inset; animation: panelIn .18s ease; }}
+  .view-panel::before {{ content: ""; display: block; height: 3px; margin: -18px -18px 14px; border-radius: 18px 18px 0 0; background: linear-gradient(90deg, #38bdf8, #22d3ee 45%, #818cf8); }}
+  .view-panel svg {{ display: block; max-width: none; height: auto; }}
+  @keyframes panelIn {{ from {{ opacity: 0; transform: translateY(4px); }} to {{ opacity: 1; transform: none; }} }}
+  .table-card {{ margin-top: 26px; padding: 18px; background: rgba(15,27,46,.74); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); }}
+  h2 {{ margin: 0 0 12px; font-size: 18px; letter-spacing: -.01em; color: #f1f5f9; }}
+  .table-wrap {{ overflow-x: auto; border: 1px solid rgba(148,163,184,.16); border-radius: 12px; }}
+  table {{ border-collapse: collapse; width: 100%; margin: 0; background: transparent; color: #d7e3f0; }}
+  th, td {{ border-bottom: 1px solid rgba(148,163,184,.14); padding: 9px 12px; text-align: left; font-size: 12.5px; vertical-align: top; }}
+  th {{ background: rgba(148,163,184,.09); color: #94a3b8; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }}
+  tbody tr:hover {{ background: rgba(125,211,252,.055); }}
+  tbody tr:last-child td {{ border-bottom: none; }}
+  code {{ font-size: 12px; color: #7dd3fc; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }}
+  a {{ color: #7dd3fc; }}
+  .swatch {{ display: inline-block; width: 12px; height: 12px; border: 2px solid #999; border-radius: 3px; vertical-align: -2px; margin-right: 6px; box-shadow: 0 0 0 1px rgba(255,255,255,.14) inset; }}
+  .status {{ display: inline-block; padding: 2px 8px; border-radius: 999px; color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }}
+  .status.verified {{ background: #16a34a; }}
+  .status.partial {{ background: #ea580c; }}
+  .status.proposed {{ background: rgba(148,163,184,.38); color: #e2e8f0; }}
+  .status.failed {{ background: #dc2626; }}
+  .status.invalid {{ background: #991b1b; }}
+  .rating-notes {{ color: #9fb6cf; font-size: 12.5px; line-height: 1.55; margin: 10px 0 0; padding-left: 18px; }}
+  .rating-notes li {{ margin-bottom: 4px; }}
+  .note {{ color: #8aa0b8; font-size: 12px; margin-top: 14px; line-height: 1.5; }}
   [hidden] {{ display: none !important; }}
-  .group-popover {{ position: fixed; z-index: 1000; width: min(760px, calc(100vw - 24px)); max-height: 72vh; overflow: auto; background: #fff; border: 1px solid #9fb3c8; border-radius: 10px; box-shadow: 0 10px 30px rgba(16,42,67,.22); padding: 14px; }}
-  .group-popover-head {{ display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }}
-  .group-title {{ font-size: 16px; font-weight: 700; color: #102a43; }}
-  .group-sub {{ font-size: 12.5px; color: #486581; margin-top: 2px; }}
+  .group-popover {{ position: fixed; z-index: 1000; width: min(790px, calc(100vw - 24px)); max-height: 72vh; overflow: auto; background: rgba(9,20,36,.97); border: 1px solid rgba(125,211,252,.45); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.62), 0 0 0 1px rgba(255,255,255,.04) inset; padding: 16px; color: #e2e8f0; backdrop-filter: blur(12px); animation: popIn .14s ease; }}
+  @keyframes popIn {{ from {{ opacity: 0; transform: translateY(-4px) scale(.985); }} to {{ opacity: 1; transform: none; }} }}
+  .group-popover-head {{ display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }}
+  .group-title {{ font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: #f8fafc; }}
+  .group-sub {{ font-size: 12.5px; color: #9fb6cf; margin-top: 3px; }}
   .group-actions {{ display: flex; gap: 8px; align-items: center; flex-shrink: 0; }}
-  .group-srs {{ font-size: 12px; color: #1565c0; }}
-  .group-close {{ border: 1px solid #bcccdc; background: #f7f9fb; border-radius: 6px; width: 28px; height: 28px; font-size: 18px; line-height: 1; cursor: pointer; color: #243b53; }}
-  .group-members {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }}
-  .cap-detail {{ display: block; text-decoration: none; border: 2px solid; border-radius: 7px; padding: 8px 10px; }}
-  .cap-detail:hover {{ filter: brightness(0.96); }}
-  .cap-detail-label {{ font-size: 12.5px; font-weight: 700; }}
-  .cap-detail-rating {{ font-size: 11px; opacity: .88; margin-top: 2px; }}
-  .cap-detail-meta {{ font-size: 10px; opacity: .75; margin-top: 4px; }}
-  @media print {{ .view-panel {{ display: block !important; page-break-inside: avoid; margin-bottom: 16px; }} .view-tabs {{ display: none; }} .group-popover {{ display: none !important; }} }}
+  .group-srs {{ font-size: 12px; color: #7dd3fc; text-decoration: none; padding: 6px 10px; border: 1px solid rgba(125,211,252,.28); border-radius: 8px; background: rgba(56,189,248,.08); }}
+  .group-srs:hover {{ background: rgba(56,189,248,.16); }}
+  .group-close {{ border: 1px solid rgba(148,163,184,.28); background: rgba(255,255,255,.07); border-radius: 8px; width: 30px; height: 30px; font-size: 19px; line-height: 1; cursor: pointer; color: #e2e8f0; }}
+  .group-close:hover {{ background: rgba(255,255,255,.15); }}
+  .group-members {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 9px; }}
+  .cap-detail {{ display: block; text-decoration: none; border: 2px solid; border-radius: 8px; padding: 9px 11px; box-shadow: 0 4px 14px rgba(0,0,0,.28); transition: transform .12s ease, filter .12s ease; }}
+  .cap-detail:hover {{ transform: translateY(-1px); filter: brightness(1.04); }}
+  .cap-detail-label {{ font-size: 12.8px; font-weight: 800; }}
+  .cap-detail-rating {{ font-size: 11px; font-weight: 600; opacity: .9; margin-top: 2px; }}
+  .cap-detail-meta {{ font-size: 10px; opacity: .74; margin-top: 4px; }}
+  @media print {{
+    body {{ background: #fff !important; color: #102a43; padding: 0; }}
+    .eyebrow, .meta, .view-hint, .view-tabs, .group-popover {{ display: none !important; }}
+    .hero h1 {{ color: #102a43; background: none; -webkit-text-fill-color: currentColor; }}
+    .subtitle, .note, .rating-notes {{ color: #486581; }}
+    .view-panel {{ display: block !important; page-break-inside: avoid; margin-bottom: 16px; border: 1px solid #bcccdc; box-shadow: none; }}
+    .view-panel::before {{ display: none; }}
+    .table-card {{ background: #fff; border-color: #bcccdc; box-shadow: none; }}
+    h2 {{ color: #102a43; }}
+    th, td {{ color: #102a43; border-color: #d9e2ec; }}
+    th {{ color: #486581; background: #eef4f8; }}
+    code, a {{ color: #0b5cad; }}
+  }}
 </style>
 </head>
 <body>
-<h1>{esc(title)}</h1>
-<div class="subtitle">{esc(subtitle)}</div>
-<div class="view-hint">Pins show top-level capability groups; click a group box marked ▸ N to expand its sub-capabilities (click again or press Esc to close). Views render at full readable size — scroll inside the white panel if your window is narrower than the diagram; standalone SVG files show all capabilities expanded.</div>
-<div class="views">
+<div class="hero">
+  <div class="eyebrow">{esc(eyebrow)}</div>
+  <h1>{esc(title)}</h1>
+  <div class="subtitle">{esc(subtitle)}</div>
+  <div class="meta">
+    <span class="meta-pill"><strong>{pin_count}</strong> pins</span>
+    <span class="meta-pill"><strong>{cap_count}</strong> capabilities</span>
+    <span class="meta-pill"><strong>{view_count}</strong> views</span>
+    <span class="meta-pill accent">preview · provisional ratings</span>
+  </div>
+</div>
+<div class="workspace">
+  <div class="view-hint">Pins show top-level capability groups; click a group box marked ▸ N to expand its sub-capabilities (click again or press Esc to close). Views render at full readable size — scroll inside the white panel if your window is narrower than the diagram; standalone SVG files show all capabilities expanded.</div>
+  <div class="views">
 {''.join(radio_inputs)}
 <div class="view-tabs" role="tablist">
 {''.join(tab_labels)}
@@ -1455,15 +1520,21 @@ def render_multiview_html(
 <div class="view-panels">
 {''.join(panels)}
 </div>
-</div>
-<h2>Capability status</h2>
-<table>
+  </div>
+  <div class="table-card">
+    <h2>Capability status</h2>
+    <div class="table-wrap">
+      <table>
 <thead><tr><th>Capability ID</th><th>Label</th><th>Class</th><th>Rating / range</th><th>Status</th><th>Requirements</th><th>SRS link</th></tr></thead>
 <tbody>
 {''.join(rows)}
 </tbody>
-</table>
-{rating_notes_html}<p class="note">Generated by <code>engineering-standards/scripts/render_pinout.py</code>. Capability boxes are color-keyed by class and show provisional ratings/ranges; dashed boxes are unverified preview items; hover for capability ID, class, rating, status, requirements and SRS link. A capability earns a verified box only when all MUST/MUST NOT requirements are verified and all SHOULD/SHOULD NOT requirements are verified or waived. Use the tabs to switch between the board connector face, the mirrored cable connector face and numerical pin order; click a group box marked ▸ N to expand its sub-capabilities as a group. Scroll inside the view panel when the diagram is wider than your window. {'Unverified capabilities are shown as preview boxes.' if show_unverified else 'Unverified capabilities are hidden by default.'}</p>
+      </table>
+    </div>
+    {rating_notes_html}
+    <p class="note">Generated by <code>engineering-standards/scripts/render_pinout.py</code>. Capability boxes are color-keyed by class and show provisional ratings/ranges; dashed boxes are unverified preview items; hover for capability ID, class, rating, status, requirements and SRS link. A capability earns a verified box only when all MUST/MUST NOT requirements are verified and all SHOULD/SHOULD NOT requirements are verified or waived. Use the tabs to switch between the board connector face, the mirrored cable connector face and numerical pin order; click a group box marked ▸ N to expand its sub-capabilities as a group. Scroll inside the view panel when the diagram is wider than your window. {'Unverified capabilities are shown as preview boxes.' if show_unverified else 'Unverified capabilities are hidden by default.'}</p>
+  </div>
+</div>
 {group_ui}
 </body>
 </html>

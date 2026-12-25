@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Capability Registry and Pinout Renderer
-version: 0.6.0
+version: 0.7.0
 status: draft
 owner: Systems Engineering & Documentation
 authors:
@@ -242,3 +242,4 @@ python scripts/render_pinout.py \
 | 2026-12-25 | Increase multi-view legibility: full-size 2000/1700 canvas, larger type and capability boxes, six-column legend, scrollable HTML view panels instead of shrink-to-fit. | Jon Fortney | |
 | 2026-12-25 | Add optional capability `rating` strings and pinout `rating_notes`: show amp/volt/range labels in capability boxes, key, tooltips and HTML table; widen canvases to 2200/1800. | Jon Fortney | |
 | 2026-12-25 | Add capability `children` grouping: grouped HTML views collapse capability groups behind clickable `▸ N` boxes with a floating member panel; standalone SVGs remain full-detail expanded. | Jon Fortney | |
+| 2026-12-25 | Polish multi-view HTML UI: dark gradient workspace, hero/stats pills, glowing tab switcher, elevated diagram card, dark glass group panel, styled capability table and print fallback; SVG group boxes get accent bars and hover depth. | Jon Fortney | |
