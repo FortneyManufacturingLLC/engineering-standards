@@ -391,6 +391,11 @@ Rules:
   board SRS plus a wake/power SRS) to aggregate them into one manifest/health/evidence/index
   set. Keep each document focused on one scope; link related SRS documents from their
   headers and `srs-interfaces.md`.
+- **Capability badges / pinout:** `scripts/render_pinout.py` combines a capability registry,
+  a pin allocation manifest and the generated SRS manifest to render SVG/HTML pinouts. A
+  badge appears only when the capability's MUST requirements are verified and SHOULD
+  requirements are verified or waived; badges link to the capability SRS. See
+  [`standards/pinout/README.md`](../../standards/pinout/README.md).
 - **Fitness functions:** where practical, encode important decisions as automated checks
   (schema/contract tests, performance budgets, pin/interface matrix checks) and reference
   the requirement IDs in test/report names so coverage is computable.

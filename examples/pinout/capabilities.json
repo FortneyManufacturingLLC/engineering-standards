@@ -1,0 +1,78 @@
+{
+  "schema": "fortney-capability-registry/v1",
+  "notes": "Synthetic demo capability registry for renderer demonstration; capability IDs/requirements reference CM5-AIO-V1 SRS but evidence statuses are demo-only.",
+  "capabilities": [
+    {
+      "id": "DO-01-3V3-PWM-20MA",
+      "label": "3.3 V PWM output, >=20 mA",
+      "short_label": "3V3 PWM",
+      "category": "Digital output",
+      "color": "#2e7d32",
+      "srs": "https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md",
+      "requirements": ["R-DIO-001"]
+    },
+    {
+      "id": "DO-01-5V-PWM-20MA",
+      "label": "5 V PWM output, >=20 mA",
+      "short_label": "5V PWM",
+      "category": "Digital output",
+      "color": "#1565c0",
+      "srs": "https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md",
+      "requirements": ["R-DIO-002"]
+    },
+    {
+      "id": "DO-01-12V-PWM-20MA",
+      "label": "12 V PWM output, >=20 mA",
+      "short_label": "12V PWM",
+      "category": "Digital output",
+      "color": "#6a1b9a",
+      "srs": "https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md",
+      "requirements": ["R-DIO-003"]
+    },
+    {
+      "id": "DO-01-VRAW-PWM-1A",
+      "label": "Field supply sourcing, 1 A",
+      "short_label": "VRAW 1A",
+      "category": "Digital output",
+      "color": "#c62828",
+      "srs": "https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md",
+      "requirements": ["R-DIO-004"]
+    },
+    {
+      "id": "DO-02-GND-PWM-1A",
+      "label": "Ground sinking, 1 A",
+      "short_label": "GND 1A",
+      "category": "Digital output",
+      "color": "#37474f",
+      "srs": "https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md",
+      "requirements": ["R-DIO-005"]
+    },
+    {
+      "id": "DO-03-HIZ",
+      "label": "Independently disabled output (Hi-Z)",
+      "short_label": "Hi-Z",
+      "category": "Digital output",
+      "color": "#616161",
+      "srs": "https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md",
+      "requirements": ["R-DIO-006"]
+    },
+    {
+      "id": "DI-01",
+      "label": "3.3/5/12/24 V digital input",
+      "short_label": "DI 36V",
+      "category": "Digital input",
+      "color": "#00838f",
+      "srs": "https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md",
+      "requirements": ["R-DIO-007"]
+    },
+    {
+      "id": "AI-01",
+      "label": "Precision 0-5 V analog input",
+      "short_label": "AI 0-5V",
+      "category": "Analog input",
+      "color": "#ef6c00",
+      "srs": "https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md",
+      "requirements": ["R-DIO-011"]
+    }
+  ]
+}

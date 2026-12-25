@@ -58,6 +58,8 @@ classified in [`ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](ALIGNMENT-WITH-AGOPENGPS-NEX
 - [x] Requirement quality warnings (weak words, mixed modal levels) + good/weak examples.
 - [x] New templates: evidence register, hazard trace, interfaces, ADR decision card, agent
       playbook, Markdown style guide.
+- [x] Capability registry + pinout manifest + SVG/HTML renderer scaffold with synthetic demo
+      (`standards/pinout/README.md`, `scripts/render_pinout.py`, `examples/pinout/`).
 - [x] CM5-AIO-V1 built with generated reports + companion docs (health, manifest, evidence,
       index, impact, interfaces, hazards).
 - [ ] Validator hardening after pilots: ADR supersession/cross-link checks, index/catalog

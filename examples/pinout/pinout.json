@@ -1,0 +1,22 @@
+{
+  "schema": "fortney-pinout/v1",
+  "title": "Example Pinout — Capability Badge Demo",
+  "subtitle": "Synthetic demo data — NOT a CM5-AIO-V1 pin allocation. Only verified capabilities receive badges.",
+  "connectors": [
+    {
+      "id": "J1",
+      "label": "J1 — Demo Connector (placeholder pins)",
+      "columns": 2,
+      "pins": [
+        {"number": "1", "name": "PWR_IN", "capabilities": ["DO-01-VRAW-PWM-1A", "DO-02-GND-PWM-1A"]},
+        {"number": "2", "name": "DIO_A", "capabilities": ["DO-01-3V3-PWM-20MA", "DO-01-5V-PWM-20MA"]},
+        {"number": "3", "name": "DIO_B", "capabilities": ["DO-01-12V-PWM-20MA"]},
+        {"number": "4", "name": "DIO_C", "capabilities": ["DO-03-HIZ", "DI-01"]},
+        {"number": "5", "name": "AI_1", "capabilities": ["AI-01"]},
+        {"number": "6", "name": "DIO_D", "capabilities": ["DO-01-5V-PWM-20MA"]},
+        {"number": "7", "name": "GND", "capabilities": []},
+        {"number": "8", "name": "DIO_E", "capabilities": ["DO-01-3V3-PWM-20MA"]}
+      ]
+    }
+  ]
+}

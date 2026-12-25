@@ -20,10 +20,20 @@ jobs:
           python-version: "3.12"
 
       - name: Compile validator and report generator
-        run: python3 -m py_compile scripts/validate_srs.py scripts/srs_report.py
+        run: python3 -m py_compile scripts/validate_srs.py scripts/srs_report.py scripts/render_pinout.py
 
       - name: Check upstream template hashes
         run: python3 scripts/check_upstream_templates.py
+
+      - name: Check pinout renderer demo
+        run: |
+          python3 scripts/render_pinout.py \
+            --capabilities examples/pinout/capabilities.json \
+            --pinout examples/pinout/pinout.json \
+            --manifest examples/pinout/demo-manifest.json \
+            --svg-out examples/pinout/demo.svg \
+            --html-out examples/pinout/demo.html \
+            --check
 
       - name: Validate compact example
         run: python3 scripts/validate_srs.py --profile compact examples/compact/SRS.md

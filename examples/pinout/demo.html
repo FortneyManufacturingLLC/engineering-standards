@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Example Pinout — Capability Badge Demo</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; background: #f7f9fb; color: #102a43; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  .subtitle { color: #486581; margin-bottom: 18px; }
+  .pinout { background: #fff; border: 1px solid #d9e2ec; border-radius: 10px; padding: 12px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin-top: 20px; background: #fff; }
+  th, td { border: 1px solid #d9e2ec; padding: 6px 9px; text-align: left; font-size: 13px; }
+  th { background: #eef4f8; }
+  code { font-size: 12px; }
+  .status { padding: 2px 7px; border-radius: 10px; color: #fff; font-size: 11px; font-weight: 600; }
+  .status.verified { background: #2e7d32; }
+  .status.partial { background: #ef6c00; }
+  .status.proposed { background: #757575; }
+  .status.failed { background: #c62828; }
+  .status.invalid { background: #b71c1c; }
+  .note { color: #627d98; font-size: 12px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h1>Example Pinout — Capability Badge Demo</h1>
+<div class="subtitle">Synthetic demo data — NOT a CM5-AIO-V1 pin allocation. Only verified capabilities receive badges.</div>
+<div class="pinout">
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="468" viewBox="0 0 1180 468" role="img" aria-label="Example Pinout — Capability Badge Demo">
+<style>
+text { font-family: 'Segoe UI', Arial, sans-serif; }
+.muted { fill: #607d8b; }
+</style>
+<rect width="1180" height="468" fill="#f7f9fb"/>
+<text x="36" y="46" font-size="24" font-weight="700" fill="#102a43">Example Pinout — Capability Badge Demo</text>
+<text x="36" y="70" font-size="12.5" fill="#486581">Synthetic demo data — NOT a CM5-AIO-V1 pin allocation. Only verified capabilities receive badges.</text>
+<text x="36" y="92" font-size="11" fill="#627d98">Badges appear only for capabilities whose SRS requirements are verified; click a badge to open its SRS.</text>
+<rect x="36" y="112" width="1108" height="172" rx="12" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5"/>
+<text x="54" y="135" font-size="14" font-weight="700" fill="#102a43">J1 — Demo Connector (placeholder pins)</text>
+<circle cx="65.0" cy="161.0" r="10" fill="#e6eef5" stroke="#9fb3c8" stroke-width="1"/>
+<text x="65.0" y="165.0" text-anchor="middle" font-size="10" font-weight="700" fill="#243b53">1</text>
+<text x="82.0" y="165.0" font-size="11.5" font-weight="600" fill="#243b53">PWR_IN</text>
+<a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md" target="_blank"><g opacity="1"><title>DO-01-VRAW-PWM-1A — verified — requirements: R-DIO-004 — https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</title><rect x="158.0" y="152.0" width="67" height="18" rx="4" fill="#c62828"/><text x="191.5" y="164.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">VRAW 1A</text></g></a>
+<a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md" target="_blank"><g opacity="1"><title>DO-02-GND-PWM-1A — verified — requirements: R-DIO-005 — https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</title><rect x="231.0" y="152.0" width="60" height="18" rx="4" fill="#37474f"/><text x="261.0" y="164.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">GND 1A</text></g></a>
+<circle cx="65.0" cy="191.0" r="10" fill="#e6eef5" stroke="#9fb3c8" stroke-width="1"/>
+<text x="65.0" y="195.0" text-anchor="middle" font-size="10" font-weight="700" fill="#243b53">2</text>
+<text x="82.0" y="195.0" font-size="11.5" font-weight="600" fill="#243b53">DIO_A</text>
+<a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md" target="_blank"><g opacity="1"><title>DO-01-3V3-PWM-20MA — verified — requirements: R-DIO-001 — https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</title><rect x="158.0" y="182.0" width="67" height="18" rx="4" fill="#2e7d32"/><text x="191.5" y="194.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">3V3 PWM</text></g></a>
+<a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md" target="_blank"><g opacity="1"><title>DO-01-5V-PWM-20MA — verified — requirements: R-DIO-002 — https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</title><rect x="231.0" y="182.0" width="60" height="18" rx="4" fill="#1565c0"/><text x="261.0" y="194.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">5V PWM</text></g></a>
+<circle cx="65.0" cy="221.0" r="10" fill="#e6eef5" stroke="#9fb3c8" stroke-width="1"/>
+<text x="65.0" y="225.0" text-anchor="middle" font-size="10" font-weight="700" fill="#243b53">3</text>
+<text x="82.0" y="225.0" font-size="11.5" font-weight="600" fill="#243b53">DIO_B</text>
+<circle cx="65.0" cy="251.0" r="10" fill="#e6eef5" stroke="#9fb3c8" stroke-width="1"/>
+<text x="65.0" y="255.0" text-anchor="middle" font-size="10" font-weight="700" fill="#243b53">4</text>
+<text x="82.0" y="255.0" font-size="11.5" font-weight="600" fill="#243b53">DIO_C</text>
+<a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md" target="_blank"><g opacity="1"><title>DO-03-HIZ — verified — requirements: R-DIO-006 — https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</title><rect x="158.0" y="242.0" width="46" height="18" rx="4" fill="#616161"/><text x="181.0" y="254.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">Hi-Z</text></g></a>
+<a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md" target="_blank"><g opacity="1"><title>DI-01 — verified — requirements: R-DIO-007 — https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</title><rect x="210.0" y="242.0" width="60" height="18" rx="4" fill="#00838f"/><text x="240.0" y="254.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">DI 36V</text></g></a>
+<circle cx="613.0" cy="161.0" r="10" fill="#e6eef5" stroke="#9fb3c8" stroke-width="1"/>
+<text x="613.0" y="165.0" text-anchor="middle" font-size="10" font-weight="700" fill="#243b53">5</text>
+<text x="630.0" y="165.0" font-size="11.5" font-weight="600" fill="#243b53">AI_1</text>
+<circle cx="613.0" cy="191.0" r="10" fill="#e6eef5" stroke="#9fb3c8" stroke-width="1"/>
+<text x="613.0" y="195.0" text-anchor="middle" font-size="10" font-weight="700" fill="#243b53">6</text>
+<text x="630.0" y="195.0" font-size="11.5" font-weight="600" fill="#243b53">DIO_D</text>
+<a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md" target="_blank"><g opacity="1"><title>DO-01-5V-PWM-20MA — verified — requirements: R-DIO-002 — https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</title><rect x="706.0" y="182.0" width="60" height="18" rx="4" fill="#1565c0"/><text x="736.0" y="194.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">5V PWM</text></g></a>
+<circle cx="613.0" cy="221.0" r="10" fill="#e6eef5" stroke="#9fb3c8" stroke-width="1"/>
+<text x="613.0" y="225.0" text-anchor="middle" font-size="10" font-weight="700" fill="#243b53">7</text>
+<text x="630.0" y="225.0" font-size="11.5" font-weight="600" fill="#243b53">GND</text>
+<circle cx="613.0" cy="251.0" r="10" fill="#e6eef5" stroke="#9fb3c8" stroke-width="1"/>
+<text x="613.0" y="255.0" text-anchor="middle" font-size="10" font-weight="700" fill="#243b53">8</text>
+<text x="630.0" y="255.0" font-size="11.5" font-weight="600" fill="#243b53">DIO_E</text>
+<a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md" target="_blank"><g opacity="1"><title>DO-01-3V3-PWM-20MA — verified — requirements: R-DIO-001 — https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</title><rect x="706.0" y="242.0" width="67" height="18" rx="4" fill="#2e7d32"/><text x="739.5" y="254.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">3V3 PWM</text></g></a>
+<text x="36" y="334" font-size="14" font-weight="700" fill="#102a43">Capabilities</text>
+<circle cx="42.0" cy="352.0" r="5" fill="#2e7d32"/>
+<text x="54.0" y="356.0" font-size="11" fill="#243b53">DO-01-3V3-PWM-20MA — 3.3 V PWM output, &gt;=20 mA [verified]</text>
+<circle cx="42.0" cy="374.0" r="5" fill="#2e7d32"/>
+<text x="54.0" y="378.0" font-size="11" fill="#243b53">DO-01-5V-PWM-20MA — 5 V PWM output, &gt;=20 mA [verified]</text>
+<circle cx="42.0" cy="396.0" r="5" fill="#757575"/>
+<text x="54.0" y="400.0" font-size="11" fill="#243b53">DO-01-12V-PWM-20MA — 12 V PWM output, &gt;=20 mA [proposed]</text>
+<circle cx="42.0" cy="418.0" r="5" fill="#2e7d32"/>
+<text x="54.0" y="422.0" font-size="11" fill="#243b53">DO-01-VRAW-PWM-1A — Field supply sourcing, 1 A [verified]</text>
+<circle cx="596.0" cy="352.0" r="5" fill="#2e7d32"/>
+<text x="608.0" y="356.0" font-size="11" fill="#243b53">DO-02-GND-PWM-1A — Ground sinking, 1 A [verified]</text>
+<circle cx="596.0" cy="374.0" r="5" fill="#2e7d32"/>
+<text x="608.0" y="378.0" font-size="11" fill="#243b53">DO-03-HIZ — Independently disabled output (Hi-Z) [verified]</text>
+<circle cx="596.0" cy="396.0" r="5" fill="#2e7d32"/>
+<text x="608.0" y="400.0" font-size="11" fill="#243b53">DI-01 — 3.3/5/12/24 V digital input [verified]</text>
+<circle cx="596.0" cy="418.0" r="5" fill="#757575"/>
+<text x="608.0" y="422.0" font-size="11" fill="#243b53">AI-01 — Precision 0-5 V analog input [proposed]</text>
+</svg>
+</div>
+<h2>Capability status</h2>
+<table>
+<thead><tr><th>Capability ID</th><th>Label</th><th>Status</th><th>Requirements</th><th>SRS link</th></tr></thead>
+<tbody>
+<tr><td><code>DO-01-3V3-PWM-20MA</code></td><td>3.3 V PWM output, &gt;=20 mA</td><td><span class='status verified'>verified</span></td><td>R-DIO-001</td><td><a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md">https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</a></td></tr><tr><td><code>DO-01-5V-PWM-20MA</code></td><td>5 V PWM output, &gt;=20 mA</td><td><span class='status verified'>verified</span></td><td>R-DIO-002</td><td><a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md">https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</a></td></tr><tr><td><code>DO-01-12V-PWM-20MA</code></td><td>12 V PWM output, &gt;=20 mA</td><td><span class='status proposed'>proposed</span></td><td>R-DIO-003</td><td><a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md">https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</a></td></tr><tr><td><code>DO-01-VRAW-PWM-1A</code></td><td>Field supply sourcing, 1 A</td><td><span class='status verified'>verified</span></td><td>R-DIO-004</td><td><a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md">https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</a></td></tr><tr><td><code>DO-02-GND-PWM-1A</code></td><td>Ground sinking, 1 A</td><td><span class='status verified'>verified</span></td><td>R-DIO-005</td><td><a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md">https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</a></td></tr><tr><td><code>DO-03-HIZ</code></td><td>Independently disabled output (Hi-Z)</td><td><span class='status verified'>verified</span></td><td>R-DIO-006</td><td><a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md">https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</a></td></tr><tr><td><code>DI-01</code></td><td>3.3/5/12/24 V digital input</td><td><span class='status verified'>verified</span></td><td>R-DIO-007</td><td><a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md">https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</a></td></tr><tr><td><code>AI-01</code></td><td>Precision 0-5 V analog input</td><td><span class='status proposed'>proposed</span></td><td>R-DIO-011</td><td><a href="https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md">https://github.com/FortneyManufacturingLLC/CM5-AIO-V1/blob/main/docs/srs.md</a></td></tr>
+</tbody>
+</table>
+<p class="note">Generated by <code>engineering-standards/scripts/render_pinout.py</code>. A capability earns its badge only when all MUST/MUST NOT requirements are verified and all SHOULD/SHOULD NOT requirements are verified or waived. Unverified capabilities are hidden by default.</p>
+</body>
+</html>

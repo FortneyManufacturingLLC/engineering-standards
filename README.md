@@ -32,6 +32,7 @@ source mapping and every deliberate extension/deviation.
 | Roll this into a project repository | [`docs/ADOPTION.md`](docs/ADOPTION.md) |
 | Run the validator locally or in CI | [`scripts/validate_srs.py`](scripts/validate_srs.py) |
 | Generate health / evidence / index / manifest / impact reports | [`scripts/srs_report.py`](scripts/srs_report.py) |
+| Build capability badges / pinout images from SRS evidence | [`standards/pinout/README.md`](standards/pinout/README.md), [`examples/pinout/`](examples/pinout/) |
 | Read the Markdown styling conventions | [`docs/MARKDOWN_STYLE.md`](docs/MARKDOWN_STYLE.md) |
 | See where this material came from | [`docs/PROVENANCE.md`](docs/PROVENANCE.md) |
 

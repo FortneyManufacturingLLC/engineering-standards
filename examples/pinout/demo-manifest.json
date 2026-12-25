@@ -1,0 +1,14 @@
+{
+  "schema": "fortney-srs-manifest/v1",
+  "notes": "Synthetic demo manifest for renderer demonstration only; evidence statuses are not real verification evidence.",
+  "requirements": [
+    {"id": "R-DIO-001", "priority": "MUST", "evidence_status": "verified", "evidence": "demo-only", "waiver": "—"},
+    {"id": "R-DIO-002", "priority": "MUST", "evidence_status": "verified", "evidence": "demo-only", "waiver": "—"},
+    {"id": "R-DIO-003", "priority": "MUST", "evidence_status": "planned", "evidence": "TBD", "waiver": "—"},
+    {"id": "R-DIO-004", "priority": "MUST", "evidence_status": "verified", "evidence": "demo-only", "waiver": "—"},
+    {"id": "R-DIO-005", "priority": "MUST", "evidence_status": "verified", "evidence": "demo-only", "waiver": "—"},
+    {"id": "R-DIO-006", "priority": "MUST", "evidence_status": "verified", "evidence": "demo-only", "waiver": "—"},
+    {"id": "R-DIO-007", "priority": "MUST", "evidence_status": "verified", "evidence": "demo-only", "waiver": "—"},
+    {"id": "R-DIO-011", "priority": "MUST", "evidence_status": "planned", "evidence": "TBD", "waiver": "—"}
+  ]
+}
