@@ -10,12 +10,12 @@ Outputs (all deterministic; suitable for --check in CI):
   --impact-out     Markdown change-impact report vs --base-ref (git ref)
 
 Usage:
-  python scripts/srs_report.py --profile compact docs/srs.md \
+  python scripts/srs_report.py --profile compact docs/srs.md docs/srs-wake-power.md \
       --manifest-out docs/srs-manifest.json --health-out docs/srs-health.md \
       --evidence-out docs/srs-evidence.md --index-out docs/srs-index.md
-  python scripts/srs_report.py --profile compact docs/srs.md \
+  python scripts/srs_report.py --profile compact docs/srs.md docs/srs-wake-power.md \
       --impact-out docs/srs-impact.md --base-ref HEAD~1
-  python scripts/srs_report.py --profile compact docs/srs.md \
+  python scripts/srs_report.py --profile compact docs/srs.md docs/srs-wake-power.md \
       --manifest-out docs/srs-manifest.json --health-out docs/srs-health.md \
       --evidence-out docs/srs-evidence.md --index-out docs/srs-index.md --check
 """
@@ -88,7 +88,9 @@ def nearest_h2(lines: Sequence[str], mask: Sequence[bool], before_line: int) -> 
     for idx in range(0, min(before_line - 1, len(lines))):
         if mask[idx]:
             continue
-        if lines[idx].startswith("## "):
+        if lines[idx].startswith("### "):
+            found = lines[idx][4:].strip()
+        elif lines[idx].startswith("## "):
             found = lines[idx][3:].strip()
     return found
 
@@ -216,9 +218,9 @@ def build_manifest(
     by_priority = Counter(r.priority for r in reqs)
     by_category = Counter(r.category for r in reqs)
     by_status = Counter(evidence.get(r.id, {}).get("status", "planned") for r in reqs)
-    sections: "OrderedDict[str, List[str]]" = OrderedDict()
+    sections: "OrderedDict[Tuple[str, str], List[str]]" = OrderedDict()
     for r in reqs:
-        sections.setdefault(r.section, []).append(r.id)
+        sections.setdefault((r.file, r.section), []).append(r.id)
     return {
         "schema": "fortney-srs-manifest/v1",
         "generated_by": "engineering-standards/scripts/srs_report.py",
@@ -231,8 +233,13 @@ def build_manifest(
             "by_status": dict(sorted(by_status.items())),
         },
         "sections": [
-            {"title": title, "requirement_count": len(ids), "requirement_ids": ids}
-            for title, ids in sections.items()
+            {
+                "file": file,
+                "title": title,
+                "requirement_count": len(ids),
+                "requirement_ids": ids,
+            }
+            for (file, title), ids in sections.items()
         ],
         "requirements": [
             {
@@ -262,9 +269,9 @@ def build_health(
 ) -> str:
     by_priority = Counter(r.priority for r in reqs)
     by_status = Counter(evidence.get(r.id, {}).get("status", "planned") for r in reqs)
-    sections: "OrderedDict[str, List[Requirement]]" = OrderedDict()
+    sections: "OrderedDict[Tuple[str, str], List[Requirement]]" = OrderedDict()
     for r in reqs:
-        sections.setdefault(r.section, []).append(r)
+        sections.setdefault((r.file, r.section), []).append(r)
     tbd_ids = [
         r.id
         for r in reqs
@@ -301,13 +308,13 @@ def build_health(
     lines.append("")
     lines.append("## Requirements by section")
     lines.append("")
-    lines.append("| Section | Total | MUST | SHOULD | MAY | Planned | Verified | Failed | Waived |")
-    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
-    for title, items in sections.items():
+    lines.append("| Document | Section | Total | MUST | SHOULD | MAY | Planned | Verified | Failed | Waived |")
+    lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for (file, title), items in sections.items():
         p = Counter(r.priority for r in items)
         s = Counter(evidence.get(r.id, {}).get("status", "planned") for r in items)
         lines.append(
-            f"| {md_escape(title)} | {len(items)} | {p.get('MUST', 0) + p.get('MUST NOT', 0)} | "
+            f"| {md_escape(file)} | {md_escape(title)} | {len(items)} | {p.get('MUST', 0) + p.get('MUST NOT', 0)} | "
             f"{p.get('SHOULD', 0) + p.get('SHOULD NOT', 0)} | {p.get('MAY', 0)} | "
             f"{s.get('planned', 0)} | {s.get('verified', 0)} | {s.get('failed', 0)} | {s.get('waived', 0)} |"
         )
@@ -383,9 +390,9 @@ def build_index(
     options: Sequence[Artifact],
     source_label: str,
 ) -> str:
-    sections: "OrderedDict[str, List[str]]" = OrderedDict()
+    sections: "OrderedDict[Tuple[str, str], List[str]]" = OrderedDict()
     for r in reqs:
-        sections.setdefault(r.section, []).append(r.id)
+        sections.setdefault((r.file, r.section), []).append(r.id)
     lines = [
         "# SRS Index",
         "",
@@ -395,11 +402,14 @@ def build_index(
         "",
         "## Sections",
         "",
-        "| Section | Requirements | Requirement IDs |",
-        "|---|---:|---|",
+        "| Document | Section | Requirements | Requirement IDs |",
+        "|---|---|---:|---|",
     ]
-    for title, ids in sections.items():
-        lines.append(f"| {md_escape(title)} | {len(ids)} | {', '.join(f'`{i}`' for i in ids)} |")
+    for (file, title), ids in sections.items():
+        lines.append(
+            f"| {md_escape(file)} | {md_escape(title)} | {len(ids)} | "
+            f"{', '.join(f'`{i}`' for i in ids)} |"
+        )
     lines.append("")
     if adrs:
         lines += ["## ADRs", "", "| ADR | Status | Title |", "|---|---|---|"]
@@ -495,7 +505,11 @@ def git_show(repo_dir: Path, ref: str, rel_path: str) -> str:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("path", help="compact SRS file or full SRS workspace directory")
+    parser.add_argument(
+        "paths",
+        nargs="+",
+        help="compact SRS file(s) or full SRS workspace directory(ies)",
+    )
     parser.add_argument("--profile", choices=("compact", "full"), default=None)
     parser.add_argument("--manifest-out")
     parser.add_argument("--health-out")
@@ -506,34 +520,39 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--check", action="store_true", help="verify outputs are up to date instead of writing")
     args = parser.parse_args(argv)
 
-    target = Path(args.path)
-    if not target.exists():
-        print(f"ERROR: path does not exist: {target}", file=sys.stderr)
-        return 1
-    profile = args.profile or ("compact" if target.is_file() else "full")
-    source_label = str(target).replace("\\", "/")
+    targets = [Path(p) for p in args.paths]
+    for target in targets:
+        if not target.exists():
+            print(f"ERROR: path does not exist: {target}", file=sys.stderr)
+            return 1
+    profile = args.profile or ("compact" if all(t.is_file() for t in targets) else "full")
+    source_label = " + ".join(str(t).replace("\\", "/") for t in targets)
 
     reqs: List[Requirement] = []
     adrs: List[Artifact] = []
     options: List[Artifact] = []
     if profile == "compact":
-        if target.is_dir():
-            files = [p for p in sorted(target.rglob("*.md")) if not file_should_skip(p, target)]
-        else:
-            files = [target]
-        for f in files:
-            reqs.extend(parse_requirements(read_text(f), str(f).replace("\\", "/"), profile))
+        for target in targets:
+            if target.is_dir():
+                files = [p for p in sorted(target.rglob("*.md")) if not file_should_skip(p, target)]
+            else:
+                files = [target]
+            for f in files:
+                reqs.extend(parse_requirements(read_text(f), str(f).replace("\\", "/"), profile))
     else:
-        if not target.is_dir():
-            print("ERROR: full profile expects a workspace directory", file=sys.stderr)
-            return 1
-        for f in sorted(target.rglob("*.md")):
-            if file_should_skip(f, target):
-                continue
-            rel = str(f.relative_to(target)).replace("\\", "/")
-            prefer_h1 = rel.startswith("sections/")
-            reqs.extend(parse_requirements(read_text(f), rel, profile, prefer_h1=prefer_h1))
-        adrs, options = parse_artifacts(target, profile)
+        for target in targets:
+            if not target.is_dir():
+                print("ERROR: full profile expects workspace directories", file=sys.stderr)
+                return 1
+            for f in sorted(target.rglob("*.md")):
+                if file_should_skip(f, target):
+                    continue
+                rel = str(f.relative_to(target)).replace("\\", "/")
+                prefer_h1 = rel.startswith("sections/")
+                reqs.extend(parse_requirements(read_text(f), rel, profile, prefer_h1=prefer_h1))
+            a, o = parse_artifacts(target, profile)
+            adrs.extend(a)
+            options.extend(o)
 
     evidence_path = Path(args.evidence_out) if args.evidence_out else None
     existing_evidence = load_existing_evidence(evidence_path)
@@ -569,7 +588,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if not args.base_ref:
             print("ERROR: --impact-out requires --base-ref", file=sys.stderr)
             return 1
-        repo_dir = target.parent if target.is_file() else target
+        first = targets[0]
+        repo_dir = first.parent if first.is_file() else first
         try:
             top = subprocess.run(
                 ["git", "-C", str(repo_dir), "rev-parse", "--show-toplevel"],
@@ -579,12 +599,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 check=True,
             ).stdout.strip()
             repo_root = Path(top)
-            rel = os.path.relpath(target.resolve(), repo_root.resolve()).replace("\\", "/")
-            base_text = git_show(repo_root, args.base_ref, rel)
         except Exception as exc:  # noqa: BLE001
-            print(f"ERROR: cannot read base ref: {exc}", file=sys.stderr)
+            print(f"ERROR: cannot locate git repo: {exc}", file=sys.stderr)
             return 1
-        base_reqs = parse_requirements(base_text, source_label, profile)
+        base_reqs: List[Requirement] = []
+        for target in targets:
+            rel = os.path.relpath(target.resolve(), repo_root.resolve()).replace("\\", "/")
+            try:
+                base_text = git_show(repo_root, args.base_ref, rel)
+            except RuntimeError:
+                # A newly added SRS document has no base version; treat as empty.
+                base_text = ""
+            if base_text:
+                base_reqs.extend(parse_requirements(base_text, source_label, profile))
         outputs.append((Path(args.impact_out), build_impact(args.base_ref, source_label, base_reqs, reqs)))
 
     if not outputs:

@@ -387,6 +387,10 @@ Rules:
 - **Agent playbook** (`templates/contributor/AGENT_PLAYBOOK.md`) gives agents safe commands
   and rules: never invent requirements/evidence, never auto-mark verified, never renumber
   IDs, never hand-edit generated files.
+- **Multiple SRS documents:** pass multiple paths to `srs_report.py` (for example a main
+  board SRS plus a wake/power SRS) to aggregate them into one manifest/health/evidence/index
+  set. Keep each document focused on one scope; link related SRS documents from their
+  headers and `srs-interfaces.md`.
 - **Fitness functions:** where practical, encode important decisions as automated checks
   (schema/contract tests, performance budgets, pin/interface matrix checks) and reference
   the requirement IDs in test/report names so coverage is computable.

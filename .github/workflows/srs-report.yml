@@ -7,6 +7,11 @@ on:
         description: "Path to a compact SRS file or an SRS workspace directory"
         required: true
         type: string
+      extra-srs-paths:
+        description: "Optional space-separated additional SRS files/directories to aggregate into the same reports"
+        required: false
+        default: ""
+        type: string
       profile:
         description: "Validation profile: compact or full"
         required: false
@@ -67,12 +72,24 @@ jobs:
           python-version: ${{ inputs.python-version }}
 
       - name: Check generated SRS reports are up to date
+        env:
+          SRS_PATH: ${{ inputs.srs-path }}
+          EXTRA_SRS_PATHS: ${{ inputs.extra-srs-paths }}
+          PROFILE: ${{ inputs.profile }}
+          MANIFEST_PATH: ${{ inputs.manifest-path }}
+          HEALTH_PATH: ${{ inputs.health-path }}
+          EVIDENCE_PATH: ${{ inputs.evidence-path }}
+          INDEX_PATH: ${{ inputs.index-path }}
         run: |
+          paths=("$SRS_PATH")
+          if [ -n "$EXTRA_SRS_PATHS" ]; then
+            read -r -a extra <<< "$EXTRA_SRS_PATHS"
+            paths+=("${extra[@]}")
+          fi
           python3 .engineering-standards/scripts/srs_report.py \
-            --profile "${{ inputs.profile }}" \
-            "${{ inputs.srs-path }}" \
-            --manifest-out "${{ inputs.manifest-path }}" \
-            --health-out "${{ inputs.health-path }}" \
-            --evidence-out "${{ inputs.evidence-path }}" \
-            --index-out "${{ inputs.index-path }}" \
+            --profile "$PROFILE" "${paths[@]}" \
+            --manifest-out "$MANIFEST_PATH" \
+            --health-out "$HEALTH_PATH" \
+            --evidence-out "$EVIDENCE_PATH" \
+            --index-out "$INDEX_PATH" \
             --check

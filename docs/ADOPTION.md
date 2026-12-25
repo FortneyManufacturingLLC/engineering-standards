@@ -148,6 +148,7 @@ Notes:
       uses: FortneyManufacturingLLC/engineering-standards/.github/workflows/srs-report.yml@v0.3.0
       with:
         srs-path: docs/srs.md
+        extra-srs-paths: docs/srs-wake-power.md
         profile: compact
         manifest-path: docs/srs-manifest.json
         health-path: docs/srs-health.md
