@@ -1472,9 +1472,7 @@ def render_multiview_html(
 })();
 </script>
 """.replace("__PINOUT_CAPABILITIES_JSON__", js_json)
-    pin_count = sum(len(conn.get("pins", [])) for conn in pinout.get("connectors", []))
     cap_count = len(capabilities)
-    view_count = len(view_entries)
     eyebrow = str(pinout.get("eyebrow") or "Capability pinout preview")
     css_extra = "\n  ".join(dynamic_css)
     return f"""<!doctype html>
@@ -1494,15 +1492,11 @@ def render_multiview_html(
       linear-gradient(160deg, #07111f 0%, #0a172b 55%, #081423 100%);
     background-attachment: fixed; }}
   .hero, .workspace {{ max-width: 1680px; margin-left: auto; margin-right: auto; }}
-  .hero {{ margin-bottom: 22px; }}
+  .hero {{ margin-bottom: 18px; }}
   .eyebrow {{ display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid rgba(125,211,252,.35); border-radius: 999px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #7dd3fc; background: rgba(14,116,144,.18); }}
   .eyebrow::before {{ content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 12px var(--accent-2); }}
-  h1 {{ margin: 14px 0 8px; font-size: clamp(30px, 3.2vw, 46px); line-height: 1.07; letter-spacing: -.025em; font-weight: 800; background: linear-gradient(100deg, #f8fafc 0%, #bae6fd 55%, #67e8f9 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }}
-  .subtitle {{ color: #a9bdd4; font-size: 15px; line-height: 1.55; max-width: 1150px; }}
-  .meta {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }}
-  .meta-pill {{ display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(148,163,184,.08); color: #cbd5e1; font-size: 12px; }}
-  .meta-pill strong {{ color: #f8fafc; font-size: 13px; }}
-  .meta-pill.accent {{ border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); color: #fcd34d; }}
+  h1 {{ margin: 12px 0 6px; font-size: clamp(28px, 2.7vw, 38px); line-height: 1.08; letter-spacing: -.025em; font-weight: 800; background: linear-gradient(100deg, #f8fafc 0%, #bae6fd 55%, #67e8f9 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }}
+  .subtitle {{ color: #a9bdd4; font-size: 14.5px; line-height: 1.5; max-width: 1150px; }}
   .views {{ position: relative; }}
   .view-radio {{ position: absolute; opacity: 0; pointer-events: none; }}
   .toolbar {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-bottom: 12px; }}
@@ -1595,7 +1589,7 @@ def render_multiview_html(
   .cap-detail-meta {{ font-size: 10px; opacity: .74; margin-top: 4px; }}
   @media print {{
     body {{ background: #fff !important; color: #102a43; padding: 0; }}
-    .eyebrow, .meta, .toolbar, .group-popover {{ display: none !important; }}
+    .eyebrow, .toolbar, .group-popover {{ display: none !important; }}
     .hero h1 {{ color: #102a43; background: none; -webkit-text-fill-color: currentColor; }}
     .subtitle, .note, .rating-notes, .section-sub, .info-card ul, .key-cap-rating, .key-cap-meta, .summary-meta {{ color: #486581; }}
     .view-panel {{ display: block !important; page-break-inside: avoid; margin-bottom: 16px; border: 1px solid #bcccdc; box-shadow: none; }}
@@ -1614,12 +1608,6 @@ def render_multiview_html(
   <div class="eyebrow">{esc(eyebrow)}</div>
   <h1>{esc(title)}</h1>
   <div class="subtitle">{esc(subtitle)}</div>
-  <div class="meta">
-    <span class="meta-pill"><strong>{pin_count}</strong> pins</span>
-    <span class="meta-pill"><strong>{cap_count}</strong> capabilities</span>
-    <span class="meta-pill"><strong>{view_count}</strong> views</span>
-    <span class="meta-pill accent">preview · provisional ratings</span>
-  </div>
 </div>
 <div class="workspace">
   <div class="views">
@@ -1628,7 +1616,7 @@ def render_multiview_html(
       <div class="view-tabs" role="tablist">
 {''.join(tab_labels)}
       </div>
-      <div class="toolbar-note">Click <span class="kbd">▸ N</span> group boxes to expand · diagrams scroll horizontally when needed · standalone SVGs show all detail</div>
+      <div class="toolbar-note">Click <span class="kbd">▸ N</span> group boxes to expand</div>
     </div>
     <div class="view-panels">
 {''.join(panels)}
@@ -1655,7 +1643,7 @@ def render_multiview_html(
         <li>Each pin shows top-level capability groups; group boxes with <code>▸ N</code> expand into all member capabilities on click (Esc or click outside closes).</li>
         <li>Color keys capability class; pale filled boxes with dashed borders are unverified/proposed, solid boxes are verified.</li>
         <li>Each capability box carries a provisional rating/range; <code>TBD</code> means not yet established and <code>n/a</code> means non-electrical.</li>
-        <li>Standalone SVG files are self-contained with the capability key and full-detail expanded boxes.</li>
+        <li>Scroll inside the diagram canvas when it is wider than your window; standalone SVGs are self-contained with the full key and all capability boxes expanded.</li>
       </ul>
     </div>
     <div class="info-card">

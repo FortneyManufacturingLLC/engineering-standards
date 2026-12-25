@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Capability Registry and Pinout Renderer
-version: 0.8.0
+version: 0.9.0
 status: draft
 owner: Systems Engineering & Documentation
 authors:
@@ -248,3 +248,4 @@ python scripts/render_pinout.py \
 | 2026-12-25 | Add capability `children` grouping: grouped HTML views collapse capability groups behind clickable `▸ N` boxes with a floating member panel; standalone SVGs remain full-detail expanded. | Jon Fortney | |
 | 2026-12-25 | Polish multi-view HTML UI: dark gradient workspace, hero/stats pills, glowing tab switcher, elevated diagram card, dark glass group panel, styled capability table and print fallback; SVG group boxes get accent bars and hover depth. | Jon Fortney | |
 | 2026-12-25 | Organize HTML page: toolbar tabs + note, focused diagram canvas without duplicate SVG key, capability key grouped by class in balanced columns, how-to/rating-note cards, collapsible capability register; standalone SVGs stay self-contained. | Jon Fortney | |
+| 2026-12-25 | Reduce decorative bloat: remove hero stats pills, tighten hero/toolbar copy and spacing so diagram and technical sections lead. | Jon Fortney | |
