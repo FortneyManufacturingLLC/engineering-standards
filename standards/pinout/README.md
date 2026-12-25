@@ -1,13 +1,13 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Capability Registry and Pinout Renderer
-version: 0.1.0
+version: 0.2.0
 status: draft
 owner: Systems Engineering & Documentation
 authors:
   - Jon Fortney
 created: 2026-12-24
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 review_cycle: Quarterly
 license: CC-BY-SA-4.0
 notes: How capability badges, pin allocation manifests and the pinout renderer work.
@@ -66,6 +66,58 @@ satisfied.
 }
 ```
 
+### Optional multi-view capability-box manifest
+
+Manifests without `views` keep the original badge-list rendering. To render color-keyed
+capability boxes, add `views` plus physical row geometry on each connector:
+
+```json
+{
+  "schema": "fortney-pinout/v1",
+  "title": "Example Pinout",
+  "subtitle": "Preview only",
+  "default_view": "board",
+  "views": ["board", "cable", "ordered"],
+  "view_config": {
+    "board": {"tab": "Board connector", "title": "Looking at the board connector", "note": "Key at top."},
+    "cable": {"tab": "Cable connector (mirror)", "title": "Looking at the cable connector", "note": "Mirror of board view."},
+    "ordered": {"tab": "Pin order", "title": "Pins in numerical order", "note": "Sequential pin order."}
+  },
+  "connectors": [
+    {
+      "id": "J1",
+      "label": "J1 — Physical Connector",
+      "layout": {
+        "rows": [
+          {"id": "top", "pins": ["1", "2", "3"]},
+          {"id": "middle", "pins": ["4", "5"], "offset": 0},
+          {"id": "bottom", "pins": ["6", "7", "8"]}
+        ]
+      },
+      "pins": [
+        {"number": "1", "name": "PWR_IN", "capabilities": ["DO-01-VRAW-PWM-1A"]}
+      ]
+    }
+  ]
+}
+```
+
+- `views` selects the rendered views. Supported ids: `board` (board connector face),
+  `cable` (left-right mirror of board view, labelled as the cable connector mating face) and
+  `ordered` (pins in numerical order, one box per pin/capability).
+- `default_view` selects the initial tab and the `--svg-out` default.
+- `view_config` overrides tab label (`tab`), view `title` and `note` text per view.
+- `layout.rows` lists pin numbers in physical left-to-right order per row. Rows are
+  auto-centered within the widest row; optional `offset` adds extra shift in pitch units.
+  Every connector pin must appear in exactly one row. A staggered middle row in a
+  12/11/12 connector is centered automatically (`(max_cols - row_count) / 2 = 0.5` pitch).
+- Capability boxes are colored from `capabilities[].color` (class key) and the legend shows
+  each capability in its own box. Unverified capabilities in preview use a pale tint of the
+  class color with a dashed border; verified capabilities use the solid class color.
+- On pins with multiple capabilities, each capability gets its own chip/box. In `ordered`
+  view each capability gets its own card (a repeated pin number means multiple capabilities
+  on that pin).
+
 ## 2. Conformance rule
 
 A capability gets its badge only when:
@@ -88,10 +140,11 @@ Statuses:
 | `invalid` | Capability references a requirement missing from the manifest |
 
 By default only `verified` capabilities are drawn. `--show-unverified` renders proposed /
-partial capabilities as muted dashed badges for design previews; it does not make them
-verified.
+partial capabilities as dashed preview badges/boxes; it does not make them verified.
 
 ## 3. Rendering
+
+Legacy badge-list mode (manifest without `views`):
 
 ```bash
 python scripts/render_pinout.py \
@@ -102,11 +155,29 @@ python scripts/render_pinout.py \
   --html-out examples/pinout/demo.html
 ```
 
-- Outputs a standalone SVG and an HTML page with the inline SVG plus a capability status
-  table.
-- Each badge is wrapped in a link to the capability's `srs` URL and carries a tooltip with
-  capability ID, status, requirements and SRS link.
-- `--check` verifies committed outputs are current (used in CI).
+Multi-view capability-box mode (manifest with `views` + `layout.rows`):
+
+```bash
+python scripts/render_pinout.py \
+  --capabilities docs/pinout/05-O1-reference-pinout/capabilities.json \
+  --pinout docs/pinout/05-O1-reference-pinout/pinout.json \
+  --manifest docs/srs-manifest.json \
+  --svg-dir docs/pinout/05-O1-reference-pinout \
+  --svg-prefix 05-O1-pinout \
+  --html-out docs/pinout/05-O1-reference-pinout/05-O1-pinout.html \
+  --show-unverified --check
+```
+
+- `--svg-out PATH` writes one standalone SVG for the default view (or `--view board|cable|ordered`).
+- `--svg-dir DIR --svg-prefix PREFIX` writes one standalone SVG per configured view as
+  `PREFIX-<view>.svg`.
+- HTML output embeds all configured views with CSS-only tabs (board connector, cable mirror,
+  pin order), inline tooltips/SRS links, and a capability status table with color swatches.
+  HTML embeds view SVGs without the page title/subtitle duplicated; standalone SVGs keep the
+  full title block.
+- Each box/badge is wrapped in a link to the capability's `srs` URL and carries a tooltip
+  with capability ID, class, status, requirements and SRS link.
+- `--check` verifies all committed outputs are current (used in CI).
 - The demo files in `examples/pinout/` are **synthetic** and must not be treated as a real
   CM5-AIO-V1 pin allocation.
 
@@ -114,21 +185,23 @@ python scripts/render_pinout.py \
 
 1. Write the functional SRS capability requirements and the hardware SRS electrical
    constraints; link requirement IDs.
-2. Add capability entries to `capabilities.json` (one per badge) with the complete
-   requirement set for that capability.
+2. Add capability entries to `capabilities.json` (one per badge/box) with the complete
+   requirement set for that capability and a class-oriented `category`/`color`.
 3. Fill `pinout.json` from the resource allocation / pin allocation document once pins are
-   assigned; include population options and conflicts as they are decided.
+   assigned; include population options and conflicts as they are decided. For physical
+   board/cable views, add `layout.rows` from the connector's controlled drawing.
 4. Generate `srs-manifest.json` + evidence register with `scripts/srs_report.py`.
 5. Render the pinout; commit the SVG/HTML and check them in CI.
-6. As verification evidence is recorded, badges appear automatically when the conformance
-   rule passes. Never hand-edit the generated pinout to add a badge.
+6. As verification evidence is recorded, badges/boxes appear automatically when the
+   conformance rule passes. Never hand-edit the generated pinout to add a badge.
 
 ## 5. Future extensions
 
 - Per-requirement anchors in SRS docs so badges can link directly to the requirement row.
 - Population/conflict metadata in `pinout.json` (e.g. DIO-M vs DIO-L/H, mutually exclusive
   modes).
-- Multiple connector/board views and a legend filtered by capability category.
+- Additional connector orientation views (e.g. internal expansion headers) and a legend
+  filtered by capability category.
 - Integration with the interactive hardware viewer.
 
 ## Change Log
@@ -136,3 +209,4 @@ python scripts/render_pinout.py \
 | Date | Summary | Author | PR / Issue |
 |---|---|---|---|
 | 2026-12-24 | Initial capability registry + pinout manifest + SVG/HTML renderer scaffold and synthetic demo. | Jon Fortney | |
+| 2026-12-25 | Add opt-in multi-view capability-box rendering: board connector face, mirrored cable connector face, numerical pin order, color-keyed boxes, per-capability boxes and view tabs; legacy manifests unchanged. | Jon Fortney | |
