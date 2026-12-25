@@ -12,6 +12,7 @@ alternatives and change log. Statuses follow the ADR template (`Proposed`, `Acce
 | [ADR-003](ADR-003-validator-strictness-and-legacy-drift.md) | Validator strictness and legacy drift | Accepted |
 | [ADR-004](ADR-004-org-extensions.md) | Org extensions to the upstream SRS standard | Accepted |
 | [ADR-005](ADR-005-versioning-template-sync-and-alignment.md) | Versioning, template sync and alignment governance | Accepted |
+| [ADR-006](ADR-006-cad-in-code-build123d-and-shared-tooling.md) | CAD in code: build123d default and shared CAD tooling | Accepted |
 
 Rules for changing these decisions: follow `CONTRIBUTING.md` and update
 [`docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](../docs/ALIGNMENT-WITH-AGOPENGPS-NEXUS.md) in the
