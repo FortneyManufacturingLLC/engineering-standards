@@ -18,7 +18,8 @@ proposed/partial capabilities as muted dashed badges/boxes for design previews.
 
 Optional multi-view capability-box mode (pinout manifest includes `views` and connector
 `layout.rows`): renders each pin as a neutral pin header plus one color-keyed box per
-capability it supports (pins can map to many capabilities), with:
+capability it supports (pins can map to many capabilities; optional `rating` strings appear
+under each label), with:
   - `board`   - physical connector face as viewed at the board header
   - `cable`   - left-right mirror of the physical view (cable connector mating face)
   - `ordered` - pins in numerical order in two columns, all capability boxes per pin
@@ -332,7 +333,7 @@ def render_html(
 # Multi-view capability-box rendering (opt-in via pinout manifest `views`)
 # ---------------------------------------------------------------------------
 
-VIEW_WIDTHS: Dict[str, int] = {"board": 2000, "cable": 2000, "ordered": 1700}
+VIEW_WIDTHS: Dict[str, int] = {"board": 2200, "cable": 2200, "ordered": 1800}
 MULTIVIEW_MARGIN = 36
 
 VIEW_DEFAULTS: Dict[str, Dict[str, str]] = {
@@ -479,6 +480,9 @@ def _box_title(pin: Optional[dict], conn_id: str, cap: Optional[dict], status: s
     if cap is not None:
         bits.append(f"{cap.get('id', '')} - {cap.get('label', '')}")
         bits.append(f"class: {cap.get('category', '')}")
+        rating = cap.get("rating")
+        if rating:
+            bits.append(f"rating: {rating}")
         bits.append(f"status: {status}")
         reqs = cap.get("requirements", [])
         if reqs:
@@ -535,7 +539,7 @@ def _render_pin_cell(
 
     chip_cols = 2 if (w >= 130.0 and len(caps) > 1) else 1
     chip_gap = 4.0
-    chip_h = 24.0
+    chip_h = 36.0
     chip_top = y + 42.0
     chip_w = (w - 12.0 - (chip_cols - 1) * chip_gap) / chip_cols
     for idx, cap in enumerate(caps):
@@ -548,7 +552,9 @@ def _render_pin_cell(
         cx = x + 6.0 + col * (chip_w + chip_gap)
         cy = chip_top + row * (chip_h + chip_gap)
         label = str(cap.get("short_label") or cap.get("label") or cid)
-        label_fs = 9.8 if len(label) <= 10 else 9.0
+        rating = str(cap.get("rating") or "")
+        label_fs = 10.4 if len(label) <= 10 else 9.6
+        rating_fs = 8.2 if len(rating) <= 14 else 7.5
         srs = cap.get("srs")
         link_open = f'<a href="{esc(srs)}" target="_blank">' if srs else ""
         parts.append(link_open)
@@ -559,9 +565,14 @@ def _render_pin_cell(
             f'fill="{state["fill"]}" stroke="{state["stroke"]}" stroke-width="1.6"{state["dash"]}/>'
         )
         parts.append(
-            f'<text x="{cx + chip_w / 2:.1f}" y="{cy + 15.4:.1f}" text-anchor="middle" '
+            f'<text x="{cx + chip_w / 2:.1f}" y="{cy + 14.5:.1f}" text-anchor="middle" '
             f'font-size="{label_fs}" font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
         )
+        if rating:
+            parts.append(
+                f'<text x="{cx + chip_w / 2:.1f}" y="{cy + 27.5:.1f}" text-anchor="middle" '
+                f'font-size="{rating_fs}" fill="{state["text"]}" opacity="0.86">{esc(rating)}</text>'
+            )
         parts.append("</g>")
         if link_open:
             parts.append("</a>")
@@ -646,7 +657,7 @@ def _board_body(
     header_h = 56.0
     bottom_pad = 24.0
     housing_pad = 24.0
-    chip_h = 24.0
+    chip_h = 36.0
     chip_gap = 4.0
     chip_header_h = 42.0
     right_edge = margin + inner_w
@@ -741,7 +752,7 @@ def _ordered_pin_row(
     pin_no = str(pin.get("number", ""))
     pin_name = str(pin.get("name", ""))
     pad = 16.0
-    chip_h = 24.0
+    chip_h = 40.0
     chip_gap = 6.0
     avail = w - 2 * pad
     items = []
@@ -751,13 +762,14 @@ def _ordered_pin_row(
         if not state["visible"]:
             continue
         label = str(cap.get("short_label") or cap.get("label") or cid)
-        cw = max(62.0, len(label) * 5.8 + 18.0)
-        items.append((cap, state, label, cw))
-    rows: List[List[Tuple[dict, dict, str, float]]] = []
-    current: List[Tuple[dict, dict, str, float]] = []
+        rating = str(cap.get("rating") or "")
+        cw = max(96.0, len(label) * 6.2 + 18.0, len(rating) * 5.3 + 18.0)
+        items.append((cap, state, label, rating, cw))
+    rows: List[List[Tuple[dict, dict, str, str, float]]] = []
+    current: List[Tuple[dict, dict, str, str, float]] = []
     current_w = 0.0
     for item in items:
-        cw = item[3]
+        cw = item[4]
         extra = 0.0 if not current else chip_gap
         if current and current_w + extra + cw > avail:
             rows.append(current)
@@ -801,7 +813,7 @@ def _ordered_pin_row(
     cy = y + 44.0
     for row in rows:
         cx = x + pad
-        for cap, state, label, cw in row:
+        for cap, state, label, rating, cw in row:
             srs = cap.get("srs")
             link_open = f'<a href="{esc(srs)}" target="_blank">' if srs else ""
             parts.append(link_open)
@@ -812,9 +824,14 @@ def _ordered_pin_row(
                 f'fill="{state["fill"]}" stroke="{state["stroke"]}" stroke-width="1.6"{state["dash"]}/>'
             )
             parts.append(
-                f'<text x="{cx + cw / 2:.1f}" y="{cy + 15.4:.1f}" text-anchor="middle" '
-                f'font-size="9.6" font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
+                f'<text x="{cx + cw / 2:.1f}" y="{cy + 15.5:.1f}" text-anchor="middle" '
+                f'font-size="10.6" font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
             )
+            if rating:
+                parts.append(
+                    f'<text x="{cx + cw / 2:.1f}" y="{cy + 29.5:.1f}" text-anchor="middle" '
+                    f'font-size="8.9" fill="{state["text"]}" opacity="0.86">{esc(rating)}</text>'
+                )
             parts.append("</g>")
             if link_open:
                 parts.append("</a>")
@@ -882,6 +899,7 @@ def _legend(
     cap_index: Dict[str, int],
     statuses: Dict[str, dict],
     show_unverified: bool,
+    notes: Optional[Sequence[str]] = None,
 ) -> float:
     parts.append(
         f'<text x="{x0:.1f}" y="{top + 20:.1f}" font-size="19" font-weight="700" fill="#102a43">'
@@ -889,13 +907,13 @@ def _legend(
     )
     parts.append(
         f'<text x="{x0:.1f}" y="{top + 42:.1f}" font-size="12" fill="#486581">'
-        f'Each box is one capability; a pin may have several. Color keys capability class; '
+        f'Each box is one capability with its provisional rating/range. Color keys capability class; '
         f'dashed border = unverified preview; click a box to open its SRS.</text>'
     )
     grid_top = top + 56.0
     cols = 6 if width >= 1500.0 else 4
     gap = 10.0
-    box_h = 44.0
+    box_h = 56.0
     row_gap = 8.0
     box_w = (width - gap * (cols - 1)) / cols
     ordered = sorted(
@@ -931,22 +949,41 @@ def _legend(
         )
         short = str(cap.get("short_label") or cap.get("label") or cid)
         parts.append(
-            f'<text x="{bx + 14:.1f}" y="{by + 18:.1f}" font-size="11" font-weight="700" '
+            f'<text x="{bx + 14:.1f}" y="{by + 19:.1f}" font-size="11.5" font-weight="700" '
             f'fill="{state["text"]}">{esc(short)}</text>'
         )
         parts.append(
-            f'<text x="{bx + box_w - 10:.1f}" y="{by + 18:.1f}" text-anchor="end" font-size="8.8" '
+            f'<text x="{bx + box_w - 10:.1f}" y="{by + 19:.1f}" text-anchor="end" font-size="9" '
             f'font-weight="600" fill="{state["text"]}" opacity="0.78">{esc(state["status"])}</text>'
         )
+        rating = str(cap.get("rating") or "")
+        if rating:
+            parts.append(
+                f'<text x="{bx + 14:.1f}" y="{by + 35:.1f}" font-size="9.3" font-weight="600" '
+                f'fill="{state["text"]}" opacity="0.92">{esc(rating)}</text>'
+            )
         category = str(cap.get("category") or "")
         parts.append(
-            f'<text x="{bx + 14:.1f}" y="{by + 33:.1f}" font-size="8.8" fill="{state["text"]}" '
-            f'opacity="0.8">{esc(cid + " - " + category)}</text>'
+            f'<text x="{bx + 14:.1f}" y="{by + 49:.1f}" font-size="8.7" fill="{state["text"]}" '
+            f'opacity="0.78">{esc(cid + " - " + category)}</text>'
         )
         parts.append("</g>")
         if link_open:
             parts.append("</a>")
-    return grid_top + rows * (box_h + row_gap) - row_gap
+    bottom = grid_top + rows * (box_h + row_gap) - row_gap
+    note_lines: List[str] = []
+    max_chars = max(80, int(width / 6.1))
+    for note in notes or []:
+        note_lines.extend(_wrap_text(str(note), max_chars))
+    if note_lines:
+        y = bottom + 24.0
+        for line in note_lines:
+            parts.append(
+                f'<text x="{x0:.1f}" y="{y:.1f}" font-size="10.4" fill="#627d98">{esc(line)}</text>'
+            )
+            y += 15.0
+        bottom = y - 5.0
+    return bottom
 
 
 def _finish_svg(width: int, height: float, title: str, body: List[str]) -> str:
@@ -1003,7 +1040,17 @@ def render_view_svg(
         )
     else:
         raise ValueError(f"unsupported pinout view id: {view_id!r}")
-    top = _legend(body, margin, top, inner_w, capabilities, cap_index, statuses, show_unverified)
+    top = _legend(
+        body,
+        margin,
+        top,
+        inner_w,
+        capabilities,
+        cap_index,
+        statuses,
+        show_unverified,
+        pinout.get("rating_notes") or [],
+    )
     return _finish_svg(width, top + 22.0, str(pinout.get("title", "Pinout")), body)
 
 
@@ -1054,9 +1101,15 @@ def render_multiview_html(
             f'<tr><td><span class="swatch" style="{swatch_style}"></span><code>{esc(cid)}</code></td>'
             f'<td>{esc(cap.get("label", ""))}</td>'
             f'<td>{esc(cap.get("category", ""))}</td>'
+            f'<td>{esc(cap.get("rating", ""))}</td>'
             f'<td><span class="status {esc(status)}">{esc(status)}</span></td>'
             f'<td>{esc(reqs)}</td><td>{link}</td></tr>'
         )
+    rating_notes = [str(n) for n in (pinout.get("rating_notes") or [])]
+    rating_notes_html = ""
+    if rating_notes:
+        items = "".join(f"<li>{esc(n)}</li>" for n in rating_notes)
+        rating_notes_html = f'<h2>Rating notes</h2>\n<ul class="rating-notes">\n{items}\n</ul>\n'
     css_extra = "\n  ".join(dynamic_css)
     return f"""<!doctype html>
 <html lang="en">
@@ -1087,6 +1140,7 @@ def render_multiview_html(
   .status.proposed {{ background: #757575; }}
   .status.failed {{ background: #c62828; }}
   .status.invalid {{ background: #b71c1c; }}
+  .rating-notes {{ color: #486581; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }}
   .note {{ color: #627d98; font-size: 12px; margin-top: 12px; line-height: 1.45; }}
   @media print {{ .view-panel {{ display: block !important; page-break-inside: avoid; margin-bottom: 16px; }} .view-tabs {{ display: none; }} }}
 </style>
@@ -1106,12 +1160,12 @@ def render_multiview_html(
 </div>
 <h2>Capability status</h2>
 <table>
-<thead><tr><th>Capability ID</th><th>Label</th><th>Class</th><th>Status</th><th>Requirements</th><th>SRS link</th></tr></thead>
+<thead><tr><th>Capability ID</th><th>Label</th><th>Class</th><th>Rating / range</th><th>Status</th><th>Requirements</th><th>SRS link</th></tr></thead>
 <tbody>
 {''.join(rows)}
 </tbody>
 </table>
-<p class="note">Generated by <code>engineering-standards/scripts/render_pinout.py</code>. Capability boxes are color-keyed by class; dashed boxes are unverified preview items; hover for capability ID, class, status, requirements and SRS link. A capability earns a verified box only when all MUST/MUST NOT requirements are verified and all SHOULD/SHOULD NOT requirements are verified or waived. Use the tabs to switch between the board connector face, the mirrored cable connector face and numerical pin order; scroll inside the view panel when the diagram is wider than your window. {'Unverified capabilities are shown as preview boxes.' if show_unverified else 'Unverified capabilities are hidden by default.'}</p>
+{rating_notes_html}<p class="note">Generated by <code>engineering-standards/scripts/render_pinout.py</code>. Capability boxes are color-keyed by class and show provisional ratings/ranges; dashed boxes are unverified preview items; hover for capability ID, class, rating, status, requirements and SRS link. A capability earns a verified box only when all MUST/MUST NOT requirements are verified and all SHOULD/SHOULD NOT requirements are verified or waived. Use the tabs to switch between the board connector face, the mirrored cable connector face and numerical pin order; scroll inside the view panel when the diagram is wider than your window. {'Unverified capabilities are shown as preview boxes.' if show_unverified else 'Unverified capabilities are hidden by default.'}</p>
 </body>
 </html>
 """
