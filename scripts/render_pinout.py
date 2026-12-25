@@ -17,10 +17,11 @@ By default only verified capabilities are drawn. Use --show-unverified to render
 proposed/partial capabilities as muted dashed badges/boxes for design previews.
 
 Optional multi-view capability-box mode (pinout manifest includes `views` and connector
-`layout.rows`): renders color-keyed capability boxes instead of badge lists, with:
+`layout.rows`): renders each pin as a neutral pin header plus one color-keyed box per
+capability it supports (pins can map to many capabilities), with:
   - `board`   - physical connector face as viewed at the board header
   - `cable`   - left-right mirror of the physical view (cable connector mating face)
-  - `ordered` - pins in numerical order, one box per pin/capability
+  - `ordered` - pins in numerical order in two columns, all capability boxes per pin
 Use --svg-dir/--svg-prefix to write one SVG per view; HTML output includes view tabs.
 Legacy manifests without `views` keep the original badge-list output unchanged.
 
@@ -331,7 +332,7 @@ def render_html(
 # Multi-view capability-box rendering (opt-in via pinout manifest `views`)
 # ---------------------------------------------------------------------------
 
-MULTIVIEW_WIDTH = 1280
+MULTIVIEW_WIDTH = 1500
 MULTIVIEW_MARGIN = 32
 
 VIEW_DEFAULTS: Dict[str, Dict[str, str]] = {
@@ -487,16 +488,6 @@ def _box_title(pin: Optional[dict], conn_id: str, cap: Optional[dict], status: s
     return " | ".join(bits)
 
 
-def _pin_badge(x: float, y: float, pin_no: str, stroke: str) -> List[str]:
-    font_size = 9.6 if len(pin_no) < 2 else 8.8
-    return [
-        f'<circle cx="{x + 19:.1f}" cy="{y + 18:.1f}" r="10" fill="#ffffff" '
-        f'fill-opacity="0.9" stroke="{esc(stroke)}" stroke-width="1"/>',
-        f'<text x="{x + 19:.1f}" y="{y + 22:.1f}" text-anchor="middle" '
-        f'font-size="{font_size}" font-weight="700" fill="#102a43">{esc(pin_no)}</text>',
-    ]
-
-
 def _render_pin_cell(
     x: float,
     y: float,
@@ -509,97 +500,68 @@ def _render_pin_cell(
     statuses: Dict[str, dict],
     show_unverified: bool,
 ) -> List[str]:
+    """Render one connector cavity: pin header plus one box per capability."""
     parts: List[str] = []
     pin_no = str(pin.get("number", ""))
     pin_name = str(pin.get("name", ""))
-    if not caps:
-        parts.append("<g>")
-        parts.append(f"<title>{esc(f'Pin {pin_no} - {pin_name} ({conn_id}) - no capability mapped')}</title>")
-        parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="7" '
-            f'fill="#f7f9fb" stroke="#bcccdc" stroke-width="1.2" stroke-dasharray="3 3"/>'
-        )
-        parts.extend(_pin_badge(x, y, pin_no, "#bcccdc"))
-        name_fs = 9.4 if len(pin_name) <= 14 else 8.6
-        parts.append(
-            f'<text x="{x + w / 2:.1f}" y="{y + 44:.1f}" text-anchor="middle" font-size="{name_fs}" '
-            f'font-weight="600" fill="#486581">{esc(pin_name)}</text>'
-        )
-        parts.append("</g>")
-        return parts
-
-    if len(caps) == 1:
-        cap = caps[0]
-        cid = str(cap.get("id", ""))
-        state = _cap_state(cap, cap_index, statuses, show_unverified)
-        srs = cap.get("srs")
-        link_open = f'<a href="{esc(srs)}" target="_blank">' if (srs and state["visible"]) else ""
-        parts.append(link_open)
-        parts.append("<g>")
-        parts.append(f"<title>{esc(_box_title(pin, conn_id, cap, state['status']))}</title>")
-        parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="7" '
-            f'fill="{state["fill"]}" stroke="{state["stroke"]}" stroke-width="1.7"{state["dash"]}/>'
-        )
-        parts.extend(_pin_badge(x, y, pin_no, state["stroke"]))
-        if state["visible"]:
-            status_color = STATUS_COLORS.get(state["status"], "#757575")
-            parts.append(
-                f'<circle cx="{x + w - 12:.1f}" cy="{y + 12:.1f}" r="4" fill="{status_color}" '
-                f'stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.75"/>'
-            )
-        name_fs = 9.4 if len(pin_name) <= 14 else 8.6
-        parts.append(
-            f'<text x="{x + w / 2:.1f}" y="{y + 42:.1f}" text-anchor="middle" font-size="{name_fs}" '
-            f'font-weight="700" fill="{state["text"]}">{esc(pin_name)}</text>'
-        )
-        if state["visible"]:
-            label = str(cap.get("short_label") or cap.get("label") or cid)
-            label_fs = 8.2 if len(label) <= 12 else 7.3
-            parts.append(
-                f'<text x="{x + w / 2:.1f}" y="{y + 60:.1f}" text-anchor="middle" font-size="{label_fs}" '
-                f'font-weight="600" fill="{state["text"]}" opacity="0.92">{esc(label)}</text>'
-            )
-        parts.append("</g>")
-        if link_open:
-            parts.append("</a>")
-        return parts
-
-    # Multiple capabilities on one pin: each capability gets its own box/chip.
     parts.append("<g>")
-    parts.append(f"<title>{esc(f'Pin {pin_no} - {pin_name} ({conn_id}) - {len(caps)} capabilities')}</title>")
+    parts.append(f"<title>{esc(f'Pin {pin_no} - {pin_name} ({conn_id})')}</title>")
     parts.append(
         f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="7" '
-        f'fill="#f7f9fb" stroke="#bcccdc" stroke-width="1.2"/>'
+        f'fill="#ffffff" stroke="#bcccdc" stroke-width="1.2"/>'
     )
-    parts.extend(_pin_badge(x, y, pin_no, "#9fb3c8"))
-    name_fs = 9.4 if len(pin_name) <= 14 else 8.6
+    # Pin header: pin number badge + signal name.
     parts.append(
-        f'<text x="{x + w / 2:.1f}" y="{y + 40:.1f}" text-anchor="middle" font-size="{name_fs}" '
-        f'font-weight="700" fill="#243b53">{esc(pin_name)}</text>'
+        f'<circle cx="{x + 15:.1f}" cy="{y + 16:.1f}" r="9" fill="#f1f5f9" '
+        f'stroke="#9fb3c8" stroke-width="1"/>'
     )
+    badge_fs = 8.4 if len(pin_no) < 2 else 7.6
+    parts.append(
+        f'<text x="{x + 15:.1f}" y="{y + 19.3:.1f}" text-anchor="middle" font-size="{badge_fs}" '
+        f'font-weight="700" fill="#102a43">{esc(pin_no)}</text>'
+    )
+    name_fs = 9.0 if len(pin_name) <= 13 else 8.0 if len(pin_name) <= 15 else 7.2
+    parts.append(
+        f'<text x="{x + 28:.1f}" y="{y + 19.5:.1f}" font-size="{name_fs}" font-weight="700" '
+        f'fill="#243b53">{esc(pin_name)}</text>'
+    )
+    if not caps:
+        parts.append(
+            f'<text x="{x + w / 2:.1f}" y="{y + 42:.1f}" text-anchor="middle" font-size="7.2" '
+            f'fill="#627d98">No capability mapped</text>'
+        )
+        parts.append("</g>")
+        return parts
+
+    chip_cols = 2 if (w >= 100.0 and len(caps) > 1) else 1
     chip_gap = 3.0
-    chip_top = y + 47.0
-    chip_h = max(11.0, (y + h - 6.0 - chip_top - chip_gap * (len(caps) - 1)) / len(caps))
+    chip_h = 15.0
+    chip_top = y + 30.0
+    chip_w = (w - 10.0 - (chip_cols - 1) * chip_gap) / chip_cols
     for idx, cap in enumerate(caps):
         cid = str(cap.get("id", ""))
         state = _cap_state(cap, cap_index, statuses, show_unverified)
+        if not state["visible"]:
+            continue
+        col = idx % chip_cols
+        row = idx // chip_cols
+        cx = x + 5.0 + col * (chip_w + chip_gap)
+        cy = chip_top + row * (chip_h + chip_gap)
+        label = str(cap.get("short_label") or cap.get("label") or cid)
+        label_fs = 6.8 if len(label) <= 10 else 6.2
         srs = cap.get("srs")
-        link_open = f'<a href="{esc(srs)}" target="_blank">' if (srs and state["visible"]) else ""
-        cy = chip_top + idx * (chip_h + chip_gap)
+        link_open = f'<a href="{esc(srs)}" target="_blank">' if srs else ""
         parts.append(link_open)
         parts.append("<g>")
         parts.append(f"<title>{esc(_box_title(pin, conn_id, cap, state['status']))}</title>")
         parts.append(
-            f'<rect x="{x + 5:.1f}" y="{cy:.1f}" width="{w - 10:.1f}" height="{chip_h:.1f}" rx="4" '
+            f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{chip_w:.1f}" height="{chip_h:.1f}" rx="3.5" '
             f'fill="{state["fill"]}" stroke="{state["stroke"]}" stroke-width="1.3"{state["dash"]}/>'
         )
-        if state["visible"]:
-            label = str(cap.get("short_label") or cap.get("label") or cid)
-            parts.append(
-                f'<text x="{x + w / 2:.1f}" y="{cy + chip_h / 2 + 2.4:.1f}" text-anchor="middle" '
-                f'font-size="6.9" font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
-            )
+        parts.append(
+            f'<text x="{cx + chip_w / 2:.1f}" y="{cy + 10.1:.1f}" text-anchor="middle" '
+            f'font-size="{label_fs}" font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
+        )
         parts.append("</g>")
         if link_open:
             parts.append("</a>")
@@ -677,20 +639,18 @@ def _board_body(
     conns = pinout.get("connectors", [])
     if not conns:
         return top
-    max_caps = max(
-        (len(pin.get("capabilities", [])) for conn in conns for pin in conn.get("pins", [])),
-        default=0,
-    )
-    if max_caps <= 1:
-        cell_h = 82.0
-    else:
-        cell_h = max(82.0, 47.0 + max_caps * 15.0 + (max_caps - 1) * 3.0 + 7.0)
     cell_gap = 8.0
     row_gap = 14.0
     header_h = 42.0
     bottom_pad = 18.0
     housing_pad = 20.0
+    chip_h = 15.0
+    chip_gap = 3.0
+    chip_header_h = 30.0
     right_edge = margin + inner_w
+    # Resolve each connector's geometry first so cells share one height.
+    layouts = []
+    min_cell_w: Optional[float] = None
     for conn in conns:
         conn_id = str(conn.get("id", "J1"))
         pin_map, max_cols, row_specs = _layout_connector(conn)
@@ -699,7 +659,25 @@ def _board_body(
         cell_w = pitch - cell_gap
         grid_w = max_cols * pitch - cell_gap
         start_x = margin + housing_pad + (avail - grid_w) / 2
-        housing_h = header_h + len(row_specs) * cell_h + (len(row_specs) - 1) * row_gap + bottom_pad
+        layouts.append((conn, conn_id, pin_map, row_specs, pitch, cell_w, start_x))
+        min_cell_w = cell_w if min_cell_w is None else min(min_cell_w, cell_w)
+    chip_cols = 2 if (min_cell_w or 0.0) >= 100.0 else 1
+
+    def _cell_height(ncaps: int) -> float:
+        chip_rows = max(1, (ncaps + chip_cols - 1) // chip_cols)
+        return chip_header_h + chip_rows * chip_h + (chip_rows - 1) * chip_gap + 7.0
+
+    for conn, conn_id, pin_map, row_specs, pitch, cell_w, start_x in layouts:
+        max_cols = max(len(rpins) for _row, rpins, _offset in row_specs)
+        row_heights: List[float] = []
+        for _row, rpins, _offset in row_specs:
+            row_heights.append(
+                max(
+                    (_cell_height(len(pin_map[p].get("capabilities", []))) for p in rpins),
+                    default=54.0,
+                )
+            )
+        housing_h = header_h + sum(row_heights) + (len(row_specs) - 1) * row_gap + bottom_pad
         parts.append(
             f'<rect x="{margin}" y="{top:.1f}" width="{inner_w}" height="{housing_h:.1f}" rx="12" '
             f'fill="#ffffff" stroke="#bcccdc" stroke-width="1.5"/>'
@@ -714,10 +692,10 @@ def _board_body(
             f'<text x="{right_edge - 18}" y="{top + 26:.1f}" text-anchor="end" font-size="10.5" '
             f'fill="#486581">{esc(side_note)}</text>'
         )
+        row_y = top + header_h
         for row_idx, (_row, rpins, offset) in enumerate(row_specs):
             n = len(rpins)
             col_offset = (max_cols - n) / 2.0 + offset
-            row_y = top + header_h + row_idx * (cell_h + row_gap)
             for idx, pin_no in enumerate(rpins):
                 unit = col_offset + idx
                 if mirror:
@@ -729,11 +707,13 @@ def _board_body(
                     for c in (str(z) for z in pin.get("capabilities", []))
                     if c in cap_by_id
                 ]
+                cell_h = _cell_height(len(pin.get("capabilities", [])))
                 parts.extend(
                     _render_pin_cell(
                         x, row_y, cell_w, cell_h, pin, conn_id, caps, cap_index, statuses, show_unverified
                     )
                 )
+            row_y += row_heights[row_idx] + row_gap
         top += housing_h + 24.0
     return top
 
@@ -743,103 +723,103 @@ def _natural_key(value: object) -> Tuple[int, int, str]:
     return (0, int(text), text) if text.isdigit() else (1, 0, text)
 
 
-def _ordered_card(
+def _ordered_pin_row(
+    parts: List[str],
     x: float,
     y: float,
     w: float,
-    h: float,
     conn_id: str,
     pin: dict,
-    cap: Optional[dict],
+    caps: Sequence[dict],
     cap_index: Dict[str, int],
     statuses: Dict[str, dict],
     show_unverified: bool,
-) -> List[str]:
-    parts: List[str] = []
+) -> float:
+    """Render one pin row (header + all capability boxes) and return its height."""
     pin_no = str(pin.get("number", ""))
     pin_name = str(pin.get("name", ""))
-    if cap is None:
-        parts.append("<g>")
-        parts.append(f"<title>{esc(f'Pin {pin_no} - {pin_name} ({conn_id}) - no capability mapped')}</title>")
-        parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="8" '
-            f'fill="#f7f9fb" stroke="#bcccdc" stroke-width="1.2" stroke-dasharray="3 3"/>'
-        )
-        badge_font = 10.5 if len(pin_no) < 2 else 9.6
-        parts.append(
-            f'<circle cx="{x + 21:.1f}" cy="{y + 21:.1f}" r="11" fill="#ffffff" fill-opacity="0.9" '
-            f'stroke="#bcccdc" stroke-width="1"/>'
-        )
-        parts.append(
-            f'<text x="{x + 21:.1f}" y="{y + 25:.1f}" text-anchor="middle" font-size="{badge_font}" '
-            f'font-weight="700" fill="#102a43">{esc(pin_no)}</text>'
-        )
-        parts.append(
-            f'<text x="{x + 40:.1f}" y="{y + 25:.1f}" font-size="11" font-weight="700" fill="#486581">'
-            f'{esc(pin_name)}</text>'
-        )
-        parts.append(
-            f'<text x="{x + 12:.1f}" y="{y + 49:.1f}" font-size="10" font-weight="600" fill="#486581">'
-            f'No capability mapped</text>'
-        )
-        parts.append(
-            f'<text x="{x + 12:.1f}" y="{y + 63.5:.1f}" font-size="8.4" fill="#627d98">'
-            f'{esc(conn_id)} pin {esc(pin_no)}</text>'
-        )
-        parts.append("</g>")
-        return parts
-
-    cid = str(cap.get("id", ""))
-    state = _cap_state(cap, cap_index, statuses, show_unverified)
-    srs = cap.get("srs")
-    link_open = f'<a href="{esc(srs)}" target="_blank">' if (srs and state["visible"]) else ""
-    parts.append(link_open)
+    pad = 10.0
+    chip_h = 16.0
+    chip_gap = 4.0
+    avail = w - 2 * pad
+    items = []
+    for cap in caps:
+        cid = str(cap.get("id", ""))
+        state = _cap_state(cap, cap_index, statuses, show_unverified)
+        if not state["visible"]:
+            continue
+        label = str(cap.get("short_label") or cap.get("label") or cid)
+        cw = max(46.0, len(label) * 4.4 + 12.0)
+        items.append((cap, state, label, cw))
+    rows: List[List[Tuple[dict, dict, str, float]]] = []
+    current: List[Tuple[dict, dict, str, float]] = []
+    current_w = 0.0
+    for item in items:
+        cw = item[3]
+        extra = 0.0 if not current else chip_gap
+        if current and current_w + extra + cw > avail:
+            rows.append(current)
+            current = []
+            current_w = 0.0
+            extra = 0.0
+        current.append(item)
+        current_w += extra + cw
+    if current:
+        rows.append(current)
+    chip_rows = max(1, len(rows))
+    row_h = 33.0 + chip_rows * chip_h + (chip_rows - 1) * chip_gap + 8.0
     parts.append("<g>")
-    parts.append(f"<title>{esc(_box_title(pin, conn_id, cap, state['status']))}</title>")
+    parts.append(f"<title>{esc(f'Pin {pin_no} - {pin_name} ({conn_id})')}</title>")
     parts.append(
-        f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="8" '
-        f'fill="{state["fill"]}" stroke="{state["stroke"]}" stroke-width="1.6"{state["dash"]}/>'
-    )
-    badge_font = 10.5 if len(pin_no) < 2 else 9.6
-    parts.append(
-        f'<circle cx="{x + 21:.1f}" cy="{y + 21:.1f}" r="11" fill="#ffffff" fill-opacity="0.9" '
-        f'stroke="{esc(state["stroke"])}" stroke-width="1"/>'
+        f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{row_h:.1f}" rx="7" '
+        f'fill="#ffffff" stroke="#bcccdc" stroke-width="1.2"/>'
     )
     parts.append(
-        f'<text x="{x + 21:.1f}" y="{y + 25:.1f}" text-anchor="middle" font-size="{badge_font}" '
+        f'<circle cx="{x + 20:.1f}" cy="{y + 19:.1f}" r="10" fill="#f1f5f9" '
+        f'stroke="#9fb3c8" stroke-width="1"/>'
+    )
+    badge_fs = 9.2 if len(pin_no) < 2 else 8.4
+    parts.append(
+        f'<text x="{x + 20:.1f}" y="{y + 22.7:.1f}" text-anchor="middle" font-size="{badge_fs}" '
         f'font-weight="700" fill="#102a43">{esc(pin_no)}</text>'
     )
-    name_fs = 11.2 if len(pin_name) <= 18 else 10.0
+    name_fs = 10.4 if len(pin_name) <= 18 else 9.6
     parts.append(
-        f'<text x="{x + 40:.1f}" y="{y + 25:.1f}" font-size="{name_fs}" font-weight="700" '
-        f'fill="{state["text"]}">{esc(pin_name)}</text>'
+        f'<text x="{x + 37:.1f}" y="{y + 22.7:.1f}" font-size="{name_fs}" font-weight="700" '
+        f'fill="#243b53">{esc(pin_name)}</text>'
     )
-    short = str(cap.get("short_label") or cap.get("label") or cid)
-    parts.append(
-        f'<text x="{x + 12:.1f}" y="{y + 49:.1f}" font-size="10.5" font-weight="700" '
-        f'fill="{state["text"]}">{esc(short)}</text>'
-    )
-    if state["visible"]:
+    if not items:
+        message = "No verified capability" if caps else "No capability mapped"
         parts.append(
-            f'<text x="{x + w - 10:.1f}" y="{y + 49:.1f}" text-anchor="end" font-size="8.3" '
-            f'font-weight="600" fill="{state["text"]}" opacity="0.78">{esc(state["status"])}</text>'
+            f'<text x="{x + pad:.1f}" y="{y + 44:.1f}" font-size="8.2" fill="#627d98">'
+            f'{esc(message)}</text>'
         )
-    category = str(cap.get("category") or "")
-    cy = y + 63.5
-    for line in _wrap_text(category, 46)[:2]:
-        parts.append(
-            f'<text x="{x + 12:.1f}" y="{cy:.1f}" font-size="8.4" fill="{state["text"]}" '
-            f'opacity="0.86">{esc(line)}</text>'
-        )
-        cy += 11.5
-    parts.append(
-        f'<text x="{x + 12:.1f}" y="{y + 89:.1f}" font-size="7.7" fill="{state["text"]}" '
-        f'opacity="0.72">{esc(cid)} - {esc(conn_id)} pin {esc(pin_no)}</text>'
-    )
+        parts.append("</g>")
+        return row_h
+    cy = y + 33.0
+    for row in rows:
+        cx = x + pad
+        for cap, state, label, cw in row:
+            srs = cap.get("srs")
+            link_open = f'<a href="{esc(srs)}" target="_blank">' if srs else ""
+            parts.append(link_open)
+            parts.append("<g>")
+            parts.append(f"<title>{esc(_box_title(pin, conn_id, cap, state['status']))}</title>")
+            parts.append(
+                f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{cw:.1f}" height="{chip_h:.1f}" rx="3.5" '
+                f'fill="{state["fill"]}" stroke="{state["stroke"]}" stroke-width="1.3"{state["dash"]}/>'
+            )
+            parts.append(
+                f'<text x="{cx + cw / 2:.1f}" y="{cy + 10.7:.1f}" text-anchor="middle" '
+                f'font-size="7.2" font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
+            )
+            parts.append("</g>")
+            if link_open:
+                parts.append("</a>")
+            cx += cw + chip_gap
+        cy += chip_h + chip_gap
     parts.append("</g>")
-    if link_open:
-        parts.append("</a>")
-    return parts
+    return row_h
 
 
 def _ordered_body(
@@ -853,37 +833,42 @@ def _ordered_body(
     statuses: Dict[str, dict],
     show_unverified: bool,
 ) -> float:
-    cards: List[Tuple[str, dict, Optional[dict]]] = []
+    pins: List[Tuple[str, dict, List[dict]]] = []
     for conn in pinout.get("connectors", []):
         conn_id = str(conn.get("id", "J1"))
-        pins = sorted(conn.get("pins", []), key=lambda p: _natural_key(p.get("number", "")))
-        for pin in pins:
-            found = [
+        sorted_pins = sorted(conn.get("pins", []), key=lambda p: _natural_key(p.get("number", "")))
+        for pin in sorted_pins:
+            caps = [
                 cap_by_id[c]
                 for c in (str(z) for z in pin.get("capabilities", []))
                 if c in cap_by_id
             ]
-            if found:
-                for cap in found:
-                    cards.append((conn_id, pin, cap))
-            else:
-                cards.append((conn_id, pin, None))
-    if not cards:
+            pins.append((conn_id, pin, caps))
+    if not pins:
         return top
-    cols = 5
-    gap = 12.0
-    card_w = (inner_w - gap * (cols - 1)) / cols
-    card_h = 96.0
-    rows = (len(cards) + cols - 1) // cols
-    for idx, (conn_id, pin, cap) in enumerate(cards):
-        col = idx % cols
-        row = idx // cols
-        x = margin + col * (card_w + gap)
-        y = top + row * (card_h + gap)
-        parts.extend(
-            _ordered_card(x, y, card_w, card_h, conn_id, pin, cap, cap_index, statuses, show_unverified)
-        )
-    return top + rows * (card_h + gap) - gap + 24.0
+    cols = 2 if len(pins) > 1 else 1
+    col_gap = 16.0
+    col_w = (inner_w - col_gap * (cols - 1)) / cols
+    half = (len(pins) + cols - 1) // cols
+    groups = [pins[:half], pins[half:]] if cols == 2 else [pins]
+    bottoms: List[float] = []
+    for col_idx, group in enumerate(groups):
+        col_x = margin + col_idx * (col_w + col_gap)
+        cursor = top
+        if cols > 1 and group:
+            label = f"Pins {group[0][1].get('number', '')}-{group[-1][1].get('number', '')}"
+            parts.append(
+                f'<text x="{col_x:.1f}" y="{top + 11:.1f}" font-size="11" font-weight="700" '
+                f'fill="#486581">{esc(label)}</text>'
+            )
+            cursor = top + 20.0
+        for conn_id, pin, caps in group:
+            row_h = _ordered_pin_row(
+                parts, col_x, cursor, col_w, conn_id, pin, caps, cap_index, statuses, show_unverified
+            )
+            cursor += row_h + 8.0
+        bottoms.append(cursor - 8.0 if group else top)
+    return max(bottoms) + 24.0
 
 
 def _legend(
@@ -901,15 +886,15 @@ def _legend(
         f'Capability key</text>'
     )
     parts.append(
-        f'<text x="{x0:.1f}" y="{top + 31:.1f}" font-size="10" fill="#627d98">'
-        f'Each box is one capability. Color keys capability class; dashed border = unverified preview; '
-        f'click a box to open its SRS.</text>'
+        f'<text x="{x0:.1f}" y="{top + 30:.1f}" font-size="10" fill="#627d98">'
+        f'Each box is one capability; a pin may have several. Color keys capability class; '
+        f'dashed border = unverified preview; click a box to open its SRS.</text>'
     )
-    grid_top = top + 42.0
-    cols = 4
-    gap = 10.0
-    box_h = 36.0
-    row_gap = 8.0
+    grid_top = top + 40.0
+    cols = 6 if width >= 1400.0 else 4
+    gap = 8.0
+    box_h = 34.0
+    row_gap = 6.0
     box_w = (width - gap * (cols - 1)) / cols
     ordered = sorted(
         capabilities,
@@ -939,21 +924,21 @@ def _legend(
         )
         bar_fill = state["stroke"] if state["visible"] else "#bcccdc"
         parts.append(
-            f'<rect x="{bx + 1:.1f}" y="{by + 1:.1f}" width="6" height="{box_h - 2:.1f}" rx="3" '
+            f'<rect x="{bx + 1:.1f}" y="{by + 1:.1f}" width="5" height="{box_h - 2:.1f}" rx="2.5" '
             f'fill="{bar_fill}"/>'
         )
         short = str(cap.get("short_label") or cap.get("label") or cid)
         parts.append(
-            f'<text x="{bx + 14:.1f}" y="{by + 15:.1f}" font-size="10.5" font-weight="700" '
+            f'<text x="{bx + 12:.1f}" y="{by + 14:.1f}" font-size="9.6" font-weight="700" '
             f'fill="{state["text"]}">{esc(short)}</text>'
         )
         parts.append(
-            f'<text x="{bx + box_w - 9:.1f}" y="{by + 15:.1f}" text-anchor="end" font-size="8.2" '
+            f'<text x="{bx + box_w - 8:.1f}" y="{by + 14:.1f}" text-anchor="end" font-size="7.6" '
             f'font-weight="600" fill="{state["text"]}" opacity="0.78">{esc(state["status"])}</text>'
         )
         category = str(cap.get("category") or "")
         parts.append(
-            f'<text x="{bx + 14:.1f}" y="{by + 28:.1f}" font-size="8.3" fill="{state["text"]}" '
+            f'<text x="{bx + 12:.1f}" y="{by + 26.5:.1f}" font-size="7.6" fill="{state["text"]}" '
             f'opacity="0.8">{esc(cid + " - " + category)}</text>'
         )
         parts.append("</g>")

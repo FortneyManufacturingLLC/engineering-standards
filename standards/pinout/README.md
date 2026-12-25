@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Capability Registry and Pinout Renderer
-version: 0.2.0
+version: 0.3.0
 status: draft
 owner: Systems Engineering & Documentation
 authors:
@@ -111,12 +111,19 @@ capability boxes, add `views` plus physical row geometry on each connector:
   auto-centered within the widest row; optional `offset` adds extra shift in pitch units.
   Every connector pin must appear in exactly one row. A staggered middle row in a
   12/11/12 connector is centered automatically (`(max_cols - row_count) / 2 = 0.5` pitch).
-- Capability boxes are colored from `capabilities[].color` (class key) and the legend shows
-  each capability in its own box. Unverified capabilities in preview use a pale tint of the
-  class color with a dashed border; verified capabilities use the solid class color.
-- On pins with multiple capabilities, each capability gets its own chip/box. In `ordered`
-  view each capability gets its own card (a repeated pin number means multiple capabilities
-  on that pin).
+- Every pin cell renders as a neutral cavity/card with the pin number and name plus **one
+  color-keyed box per capability**; a pin normally maps to several capability IDs (for
+  example a section output can support high-side, low-side, PWM, Hi-Z, current sensing,
+  current limiting, protection and fault reporting, plus shared CAN alternate capabilities).
+  Pins are not limited to the single function implied by their net/title.
+- Capability boxes are colored from `capabilities[].color` keyed by capability class; the
+  legend shows each capability in its own box. Unverified capabilities in preview use a pale
+  tint of the class color with a dashed border; verified capabilities use the solid class
+  color.
+- `board`/`cable` cells stack capability boxes (two columns when the cell width permits);
+  row spacing follows the tallest cell in each row. `ordered` lists pins in numerical order
+  in two columns (first half, then second half), with every capability for that pin shown as
+  its own box in the pin's row.
 
 ## 2. Conformance rule
 
@@ -210,3 +217,4 @@ python scripts/render_pinout.py \
 |---|---|---|---|
 | 2026-12-24 | Initial capability registry + pinout manifest + SVG/HTML renderer scaffold and synthetic demo. | Jon Fortney | |
 | 2026-12-25 | Add opt-in multi-view capability-box rendering: board connector face, mirrored cable connector face, numerical pin order, color-keyed boxes, per-capability boxes and view tabs; legacy manifests unchanged. | Jon Fortney | |
+| 2026-12-25 | Render one box per capability for every pin (multi-capability pin cells): neutral pin header plus stacked/flowed capability boxes in board, cable-mirror and two-column ordered views; compact multi-column legend. | Jon Fortney | |
