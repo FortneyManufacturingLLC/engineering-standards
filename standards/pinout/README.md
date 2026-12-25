@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Capability Registry and Pinout Renderer
-version: 0.7.0
+version: 0.8.0
 status: draft
 owner: Systems Engineering & Documentation
 authors:
@@ -201,8 +201,12 @@ python scripts/render_pinout.py \
 - HTML output embeds all configured views with CSS-only tabs (board connector, cable mirror,
   pin order) in grouped mode: top-level capability group boxes expand on click into a floating
   group panel listing sub-capability boxes with ratings/links, while single capability boxes
-  link directly to their SRS. HTML embeds view SVGs without the page title/subtitle duplicated;
-  standalone SVGs keep the full title block and show every capability expanded.
+  link directly to their SRS. HTML embeds view SVGs without the page title/subtitle duplicated
+  and without the in-SVG capability key; standalone SVGs keep the full title block, key,
+  footnotes and show every capability expanded.
+- The HTML page is organized into: hero stats, toolbar tabs + usage note, light diagram canvas,
+  capability key grouped by class (balanced columns), how-to and rating-note cards, and a
+  collapsible capability register table with requirements traceability.
 - Each box/badge is wrapped in a link to the capability's `srs` URL and carries a tooltip
   with capability ID, class, status, requirements and SRS link.
 - `--check` verifies all committed outputs are current (used in CI).
@@ -243,3 +247,4 @@ python scripts/render_pinout.py \
 | 2026-12-25 | Add optional capability `rating` strings and pinout `rating_notes`: show amp/volt/range labels in capability boxes, key, tooltips and HTML table; widen canvases to 2200/1800. | Jon Fortney | |
 | 2026-12-25 | Add capability `children` grouping: grouped HTML views collapse capability groups behind clickable `▸ N` boxes with a floating member panel; standalone SVGs remain full-detail expanded. | Jon Fortney | |
 | 2026-12-25 | Polish multi-view HTML UI: dark gradient workspace, hero/stats pills, glowing tab switcher, elevated diagram card, dark glass group panel, styled capability table and print fallback; SVG group boxes get accent bars and hover depth. | Jon Fortney | |
+| 2026-12-25 | Organize HTML page: toolbar tabs + note, focused diagram canvas without duplicate SVG key, capability key grouped by class in balanced columns, how-to/rating-note cards, collapsible capability register; standalone SVGs stay self-contained. | Jon Fortney | |

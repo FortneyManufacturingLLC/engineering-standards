@@ -1162,6 +1162,7 @@ def render_view_svg(
     show_unverified: bool,
     include_global_header: bool = True,
     grouped: bool = False,
+    include_key: bool = True,
 ) -> str:
     width = VIEW_WIDTHS.get(view_id, 1800)
     margin = MULTIVIEW_MARGIN
@@ -1198,18 +1199,20 @@ def render_view_svg(
         )
     else:
         raise ValueError(f"unsupported pinout view id: {view_id!r}")
-    top = _legend(
-        body,
-        margin,
-        top,
-        inner_w,
-        capabilities,
-        cap_index,
-        statuses,
-        show_unverified,
-        pinout.get("rating_notes") or [],
-    )
-    return _finish_svg(width, top + 22.0, str(pinout.get("title", "Pinout")), body)
+    if include_key:
+        top = _legend(
+            body,
+            margin,
+            top,
+            inner_w,
+            capabilities,
+            cap_index,
+            statuses,
+            show_unverified,
+            pinout.get("rating_notes") or [],
+        )
+        return _finish_svg(width, top + 22.0, str(pinout.get("title", "Pinout")), body)
+    return _finish_svg(width, top + 18.0, str(pinout.get("title", "Pinout")), body)
 
 
 def render_multiview_html(
@@ -1239,7 +1242,7 @@ def render_multiview_html(
         tab_labels.append(f'<label for="pinview-{esc(vid)}">{esc(tab)}</label>')
         panels.append(f'<div class="view-panel panel-{esc(vid)}">{rendered_views[vid]}</div>')
         dynamic_css.append(
-            f'#pinview-{vid}:checked ~ .view-tabs label[for="pinview-{vid}"] '
+            f'#pinview-{vid}:checked ~ .toolbar .view-tabs label[for="pinview-{vid}"] '
             f'{{ color: #04121f; background: linear-gradient(135deg, #7dd3fc, #22d3ee); '
             f'box-shadow: 0 6px 18px rgba(34, 211, 238, .28); }}'
         )
@@ -1265,10 +1268,76 @@ def render_multiview_html(
             f'<td>{esc(reqs)}</td><td>{link}</td></tr>'
         )
     rating_notes = [str(n) for n in (pinout.get("rating_notes") or [])]
-    rating_notes_html = ""
-    if rating_notes:
-        items = "".join(f"<li>{esc(n)}</li>" for n in rating_notes)
-        rating_notes_html = f'<h2>Rating notes</h2>\n<ul class="rating-notes">\n{items}\n</ul>\n'
+    rating_notes_html = "".join(f"<li>{esc(n)}</li>" for n in rating_notes)
+    category_order = [
+        "Power input", "Input protection", "Ground / return", "Ground / reference",
+        "Auxiliary power output", "Motor output (high current)", "Lock output (high current)",
+        "Section output (high current)", "Switching control", "Sensing", "Current limiting",
+        "Output protection", "Fault reporting", "Communication - CAN", "Communication - serial",
+        "Communication - IMU", "Analog input", "Digital input", "Work state input",
+        "Pulse / frequency", "Pulse output", "Sensor excitation", "Sensor reference",
+        "Shared / alternate",
+    ]
+    cat_rank = {name: i for i, name in enumerate(category_order)}
+    grouped_caps: Dict[str, List[dict]] = {}
+    for cap in capabilities:
+        grouped_caps.setdefault(str(cap.get("category") or "Other"), []).append(cap)
+    ordered_cats = sorted(
+        grouped_caps,
+        key=lambda name: (cat_rank.get(name, len(category_order)), name.lower()),
+    )
+    key_group_parts: List[str] = []
+    for category in ordered_cats:
+        caps_in = grouped_caps[category]
+        card_parts: List[str] = []
+        cat_color = _cap_color(caps_in[0], cap_index, str(caps_in[0].get("id", "")))
+        for cap in caps_in:
+            cid = str(cap.get("id", ""))
+            state = _cap_state(cap, cap_index, statuses, show_unverified)
+            color = _cap_color(cap, cap_index, cid)
+            srs = cap.get("srs", "")
+            short = str(cap.get("short_label") or cap.get("label") or cid)
+            rating = str(cap.get("rating") or "")
+            cap_title = (
+                f"{cid} - {cap.get('label', '')} | class: {category} | rating: {rating} "
+                f"| status: {state['status']} | "
+                f"requirements: {', '.join(str(r) for r in cap.get('requirements', []))}"
+            )
+            dim_class = "" if state["visible"] else " dim"
+            card_parts.append(
+                f'<a class="key-cap{dim_class}" href="{esc(srs)}" target="_blank" rel="noopener" title="{esc(cap_title)}">'
+                f'<span class="key-cap-bar" style="background:{color}"></span>'
+                f'<span class="key-cap-body">'
+                f'<span class="key-cap-name">{esc(short)}</span>'
+                f'<span class="key-cap-rating">{esc(rating)}</span>'
+                f'<span class="key-cap-meta"><code>{esc(cid)}</code> · {esc(state["status"])}</span>'
+                f'</span></a>'
+            )
+        key_group_parts.append(
+            f'<div class="key-group">'
+            f'<div class="key-group-head"><span class="key-dot" style="background:{cat_color}"></span>'
+            f'<span class="key-group-name">{esc(category)}</span>'
+            f'<span class="key-count">{len(caps_in)}</span></div>'
+            f'<div class="key-list">{"".join(card_parts)}</div>'
+            f'</div>'
+        )
+    key_weights = [
+        7 + 10 * ((len(grouped_caps[category]) + 1) // 2) for category in ordered_cats
+    ]
+    n_groups = len(key_group_parts)
+    if n_groups >= 3:
+        buckets: List[List[Tuple[int, str]]] = [[], [], []]
+        bucket_weights = [0, 0, 0]
+        for idx, (category, part, weight) in enumerate(zip(ordered_cats, key_group_parts, key_weights)):
+            target = min(range(3), key=lambda k: bucket_weights[k])
+            buckets[target].append((idx, part))
+            bucket_weights[target] += weight
+        key_columns = [[part for _idx, part in sorted(bucket)] for bucket in buckets]
+    else:
+        key_columns = [key_group_parts]
+    key_groups_html = "\n".join(
+        '<div class="key-column">' + "".join(col) + "</div>" for col in key_columns if col
+    )
     js_caps: List[dict] = []
     for cap in capabilities:
         cid = str(cap.get("id", ""))
@@ -1434,11 +1503,12 @@ def render_multiview_html(
   .meta-pill {{ display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(148,163,184,.08); color: #cbd5e1; font-size: 12px; }}
   .meta-pill strong {{ color: #f8fafc; font-size: 13px; }}
   .meta-pill.accent {{ border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); color: #fcd34d; }}
-  .view-hint {{ display: flex; align-items: flex-start; gap: 8px; color: #9fb6cf; font-size: 12.5px; line-height: 1.5; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(15,27,46,.62); }}
-  .view-hint::before {{ content: "✦"; color: var(--accent-2); flex-shrink: 0; }}
   .views {{ position: relative; }}
   .view-radio {{ position: absolute; opacity: 0; pointer-events: none; }}
-  .view-tabs {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 6px; width: fit-content; max-width: 100%; background: rgba(15,27,46,.78); border: 1px solid var(--line); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.22); }}
+  .toolbar {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-bottom: 12px; }}
+  .view-tabs {{ display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; width: fit-content; max-width: 100%; background: rgba(15,27,46,.78); border: 1px solid var(--line); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.22); }}
+  .toolbar-note {{ color: #8fa6bf; font-size: 12px; line-height: 1.45; }}
+  .toolbar-note .kbd {{ display: inline-block; padding: 1px 6px; border: 1px solid rgba(148,163,184,.25); border-radius: 6px; background: rgba(148,163,184,.08); color: #cbd5e1; font-size: 11px; }}
   .view-tabs label {{ cursor: pointer; padding: 9px 16px; border-radius: 10px; color: #a8bbd1; font-size: 13px; font-weight: 600; letter-spacing: .01em; transition: color .15s, background .15s, box-shadow .15s; }}
   .view-tabs label:hover {{ color: #e2e8f0; background: rgba(148,163,184,.10); }}
   {css_extra}
@@ -1465,7 +1535,47 @@ def render_multiview_html(
   .status.invalid {{ background: #991b1b; }}
   .rating-notes {{ color: #9fb6cf; font-size: 12.5px; line-height: 1.55; margin: 10px 0 0; padding-left: 18px; }}
   .rating-notes li {{ margin-bottom: 4px; }}
-  .note {{ color: #8aa0b8; font-size: 12px; margin-top: 14px; line-height: 1.5; }}
+  .table-card, .section-card {{ margin-top: 22px; padding: 18px; background: rgba(15,27,46,.74); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.28); }}
+  .section-head {{ display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; margin-bottom: 14px; }}
+  .section-kicker {{ color: #7dd3fc; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; margin-bottom: 3px; }}
+  .section-head h2 {{ margin: 0; font-size: 20px; }}
+  .section-sub {{ color: #94a3b8; font-size: 12.5px; line-height: 1.45; max-width: 760px; }}
+  .key-groups {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }}
+  .key-column {{ display: flex; flex-direction: column; gap: 14px; min-width: 0; }}
+  @media (max-width: 1050px) {{ .key-groups {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} .key-column {{ display: contents; }} }}
+  @media (max-width: 720px) {{ .key-groups {{ grid-template-columns: 1fr; }} }}
+  .key-group {{ padding: 12px; border: 1px solid rgba(148,163,184,.16); border-radius: 14px; background: rgba(8,17,31,.42); }}
+  .key-group-head {{ display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }}
+  .key-dot {{ width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 2px rgba(255,255,255,.08); }}
+  .key-group-name {{ font-size: 12.5px; font-weight: 700; color: #e2e8f0; }}
+  .key-count {{ margin-left: auto; font-size: 10.5px; color: #7f97b3; padding: 2px 8px; border-radius: 999px; background: rgba(148,163,184,.10); border: 1px solid rgba(148,163,184,.14); }}
+  .key-list {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }}
+  .key-cap {{ display: flex; align-items: stretch; text-decoration: none; background: rgba(148,163,184,.055); border: 1px solid rgba(148,163,184,.14); border-radius: 9px; overflow: hidden; transition: background .12s, border-color .12s, transform .12s; }}
+  .key-cap:hover {{ background: rgba(125,211,252,.09); border-color: rgba(125,211,252,.32); transform: translateY(-1px); }}
+  .key-cap.dim {{ opacity: .5; }}
+  .key-cap-bar {{ width: 5px; flex: 0 0 5px; }}
+  .key-cap-body {{ display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; min-width: 0; }}
+  .key-cap-name {{ font-size: 12.2px; font-weight: 700; color: #f1f5f9; }}
+  .key-cap-rating {{ font-size: 10.5px; color: #a9bdd4; }}
+  .key-cap-meta {{ font-size: 9.6px; color: #7189a3; margin-top: 2px; }}
+  .key-cap-meta code {{ font-size: 9.6px; color: #7dd3fc; }}
+  .info-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }}
+  .info-card {{ padding: 16px 18px; background: rgba(15,27,46,.74); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.22); }}
+  .info-card h3 {{ margin: 0 0 8px; font-size: 15px; color: #f1f5f9; letter-spacing: -.01em; }}
+  .info-card ul {{ margin: 0; padding-left: 18px; color: #9fb6cf; font-size: 12.5px; line-height: 1.55; }}
+  .info-card li {{ margin-bottom: 4px; }}
+  .info-card code {{ font-size: 11px; }}
+  .register-card {{ padding: 0; overflow: hidden; }}
+  .register-card > summary {{ cursor: pointer; padding: 16px 18px; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 15px; font-weight: 700; color: #f1f5f9; user-select: none; }}
+  .register-card > summary::-webkit-details-marker {{ display: none; }}
+  .register-card > summary::before {{ content: "▸"; color: #7dd3fc; font-size: 13px; transition: transform .15s ease; }}
+  .register-card[open] > summary::before {{ transform: rotate(90deg); }}
+  .register-card > summary:hover {{ background: rgba(125,211,252,.05); }}
+  .summary-meta {{ margin-left: auto; color: #8fa6bf; font-size: 11.5px; font-weight: 500; }}
+  .register-body {{ padding: 0 18px 18px; }}
+  .rating-notes {{ color: #9fb6cf; font-size: 12.5px; line-height: 1.55; margin: 0; padding-left: 18px; }}
+  .rating-notes li {{ margin-bottom: 4px; }}
+  .note {{ color: #8aa0b8; font-size: 12px; margin: 16px 0 0; line-height: 1.5; }}
   [hidden] {{ display: none !important; }}
   .group-popover {{ position: fixed; z-index: 1000; width: min(790px, calc(100vw - 24px)); max-height: 72vh; overflow: auto; background: rgba(9,20,36,.97); border: 1px solid rgba(125,211,252,.45); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.62), 0 0 0 1px rgba(255,255,255,.04) inset; padding: 16px; color: #e2e8f0; backdrop-filter: blur(12px); animation: popIn .14s ease; }}
   @keyframes popIn {{ from {{ opacity: 0; transform: translateY(-4px) scale(.985); }} to {{ opacity: 1; transform: none; }} }}
@@ -1485,13 +1595,14 @@ def render_multiview_html(
   .cap-detail-meta {{ font-size: 10px; opacity: .74; margin-top: 4px; }}
   @media print {{
     body {{ background: #fff !important; color: #102a43; padding: 0; }}
-    .eyebrow, .meta, .view-hint, .view-tabs, .group-popover {{ display: none !important; }}
+    .eyebrow, .meta, .toolbar, .group-popover {{ display: none !important; }}
     .hero h1 {{ color: #102a43; background: none; -webkit-text-fill-color: currentColor; }}
-    .subtitle, .note, .rating-notes {{ color: #486581; }}
+    .subtitle, .note, .rating-notes, .section-sub, .info-card ul, .key-cap-rating, .key-cap-meta, .summary-meta {{ color: #486581; }}
     .view-panel {{ display: block !important; page-break-inside: avoid; margin-bottom: 16px; border: 1px solid #bcccdc; box-shadow: none; }}
     .view-panel::before {{ display: none; }}
-    .table-card {{ background: #fff; border-color: #bcccdc; box-shadow: none; }}
-    h2 {{ color: #102a43; }}
+    .table-card, .section-card, .info-card, .key-group, .register-card {{ background: #fff; border-color: #bcccdc; box-shadow: none; }}
+    h2, h3, .key-group-name, .key-cap-name, .register-card > summary {{ color: #102a43; }}
+    .key-cap {{ background: #f8fafc; }}
     th, td {{ color: #102a43; border-color: #d9e2ec; }}
     th {{ color: #486581; background: #eef4f8; }}
     code, a {{ color: #0b5cad; }}
@@ -1511,29 +1622,65 @@ def render_multiview_html(
   </div>
 </div>
 <div class="workspace">
-  <div class="view-hint">Pins show top-level capability groups; click a group box marked ▸ N to expand its sub-capabilities (click again or press Esc to close). Views render at full readable size — scroll inside the white panel if your window is narrower than the diagram; standalone SVG files show all capabilities expanded.</div>
   <div class="views">
 {''.join(radio_inputs)}
-<div class="view-tabs" role="tablist">
+    <div class="toolbar">
+      <div class="view-tabs" role="tablist">
 {''.join(tab_labels)}
-</div>
-<div class="view-panels">
+      </div>
+      <div class="toolbar-note">Click <span class="kbd">▸ N</span> group boxes to expand · diagrams scroll horizontally when needed · standalone SVGs show all detail</div>
+    </div>
+    <div class="view-panels">
 {''.join(panels)}
-</div>
+    </div>
   </div>
-  <div class="table-card">
-    <h2>Capability status</h2>
-    <div class="table-wrap">
-      <table>
+
+  <section class="section-card" id="capability-key">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Legend</div>
+        <h2>Capability key</h2>
+      </div>
+      <div class="section-sub">All {cap_count} capabilities grouped by class — concise name, provisional rating/range and status; click any card to open its SRS.</div>
+    </div>
+    <div class="key-groups">
+{key_groups_html}
+    </div>
+  </section>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <h3>How to read this preview</h3>
+      <ul>
+        <li>Each pin shows top-level capability groups; group boxes with <code>▸ N</code> expand into all member capabilities on click (Esc or click outside closes).</li>
+        <li>Color keys capability class; pale filled boxes with dashed borders are unverified/proposed, solid boxes are verified.</li>
+        <li>Each capability box carries a provisional rating/range; <code>TBD</code> means not yet established and <code>n/a</code> means non-electrical.</li>
+        <li>Standalone SVG files are self-contained with the capability key and full-detail expanded boxes.</li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3>Rating notes</h3>
+      <ul class="rating-notes">
+        {rating_notes_html}
+      </ul>
+    </div>
+  </div>
+
+  <details class="section-card register-card" id="capability-register">
+    <summary><span>Capability register &amp; requirements</span><span class="summary-meta">{cap_count} capabilities · click to expand</span></summary>
+    <div class="register-body">
+      <div class="table-wrap">
+        <table>
 <thead><tr><th>Capability ID</th><th>Label</th><th>Class</th><th>Rating / range</th><th>Status</th><th>Requirements</th><th>SRS link</th></tr></thead>
 <tbody>
 {''.join(rows)}
 </tbody>
-      </table>
+        </table>
+      </div>
     </div>
-    {rating_notes_html}
-    <p class="note">Generated by <code>engineering-standards/scripts/render_pinout.py</code>. Capability boxes are color-keyed by class and show provisional ratings/ranges; dashed boxes are unverified preview items; hover for capability ID, class, rating, status, requirements and SRS link. A capability earns a verified box only when all MUST/MUST NOT requirements are verified and all SHOULD/SHOULD NOT requirements are verified or waived. Use the tabs to switch between the board connector face, the mirrored cable connector face and numerical pin order; click a group box marked ▸ N to expand its sub-capabilities as a group. Scroll inside the view panel when the diagram is wider than your window. {'Unverified capabilities are shown as preview boxes.' if show_unverified else 'Unverified capabilities are hidden by default.'}</p>
-  </div>
+  </details>
+
+  <p class="note">Generated by <code>engineering-standards/scripts/render_pinout.py</code>. Capability boxes are color-keyed by class and show provisional ratings/ranges; dashed boxes are unverified preview items; hover for capability ID, class, rating, status, requirements and SRS link. A capability earns a verified box only when all MUST/MUST NOT requirements are verified and all SHOULD/SHOULD NOT requirements are verified or waived. Use the tabs to switch between the board connector face, the mirrored cable connector face and numerical pin order; click a group box marked ▸ N to expand its sub-capabilities as a group. Scroll inside the view panel when the diagram is wider than your window. {'Unverified capabilities are shown as preview boxes.' if show_unverified else 'Unverified capabilities are hidden by default.'}</p>
 </div>
 {group_ui}
 </body>
@@ -1580,7 +1727,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             embedded_views = {
                 vid: render_view_svg(
                     vid, cfg, capabilities, pinout, statuses, args.show_unverified,
-                    include_global_header=False, grouped=True
+                    include_global_header=False, grouped=True, include_key=False
                 )
                 for vid, cfg in view_entries
             }
