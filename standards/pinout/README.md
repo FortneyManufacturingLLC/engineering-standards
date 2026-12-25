@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Capability Registry and Pinout Renderer
-version: 0.5.0
+version: 0.6.0
 status: draft
 owner: Systems Engineering & Documentation
 authors:
@@ -112,19 +112,26 @@ capability boxes, add `views` plus physical row geometry on each connector:
   auto-centered within the widest row; optional `offset` adds extra shift in pitch units.
   Every connector pin must appear in exactly one row. A staggered middle row in a
   12/11/12 connector is centered automatically (`(max_cols - row_count) / 2 = 0.5` pitch).
-- Every pin cell renders as a neutral cavity/card with the pin number and name plus **one
-  color-keyed box per capability**; a pin normally maps to several capability IDs (for
-  example a section output can support high-side, low-side, PWM, Hi-Z, current sensing,
-  current limiting, protection and fault reporting, plus shared CAN alternate capabilities).
-  Pins are not limited to the single function implied by their net/title.
+- Every pin cell renders as a neutral cavity/card with the pin number and name plus
+  color-keyed capability boxes. Pins normally map to several capability IDs (for example a
+  section output can support high-side, low-side, PWM, Hi-Z, current sensing, current
+  limiting, protection and fault reporting, plus shared CAN alternate capabilities); pins are
+  not limited to the single function implied by their net/title.
 - Capability boxes are colored from `capabilities[].color` keyed by capability class; the
   legend shows each capability in its own box. Unverified capabilities in preview use a pale
   tint of the class color with a dashed border; verified capabilities use the solid class
   color.
-- `board`/`cable` cells stack capability boxes (two columns when the cell width permits);
-  row spacing follows the tallest cell in each row. `ordered` lists pins in numerical order
-  in two columns (first half, then second half), with every capability for that pin shown as
-  its own box in the pin's row.
+- Expanded mode (standalone SVGs): `board`/`cable` cells stack every capability box (two
+  columns when the cell width permits), row spacing follows the tallest cell in each row, and
+  `ordered` lists pins in two columns with every capability as its own box.
+- Grouped mode (HTML preview): parent capability groups collapse their descendants behind one
+  group box with `▸ N`; clicking opens a floating group panel with every member box, rating,
+  class/status and SRS link (Escape, close or outside click dismisses).
+- Capabilities may include an optional `children` list of capability IDs to define a capability
+  group. In grouped mode (used for the interactive HTML preview), pins show only the parent
+  group box with a `▸ N` count; clicking it opens a panel with every descendant capability
+  present on that pin as its own box (recursive grouping supported). Standalone SVG outputs
+  remain full-detail expanded; legacy manifests without `views` are unchanged.
 - Capabilities may include an optional `rating` string (amp/volt/range or descriptive target,
   e.g. `12/24 V, I TBD`, `8-30 V, 7.5 A*`, `120 ohm select`). The renderer shows it as a second
   line inside capability boxes, in the capability key, in tooltips and as a column in the HTML
@@ -135,7 +142,8 @@ capability boxes, add `views` plus physical row geometry on each connector:
   target notes).
 - Multi-view canvases are sized for legibility (2200 units wide for board/cable, 1800 for
   ordered) with larger labels, boxes and legend; HTML displays the SVG at natural size with
-  a scrollable view panel rather than shrinking it to fit a narrow window.
+  a scrollable view panel rather than shrinking it to fit a narrow window. Group boxes show
+  parent short label, rating and `▸ N`; clicking opens the group panel.
 
 ## 2. Conformance rule
 
@@ -187,13 +195,14 @@ python scripts/render_pinout.py \
   --show-unverified --check
 ```
 
-- `--svg-out PATH` writes one standalone SVG for the default view (or `--view board|cable|ordered`).
-- `--svg-dir DIR --svg-prefix PREFIX` writes one standalone SVG per configured view as
+- `--svg-out PATH` writes one standalone full-detail SVG for the default view (or `--view board|cable|ordered`).
+- `--svg-dir DIR --svg-prefix PREFIX` writes one standalone full-detail SVG per configured view as
   `PREFIX-<view>.svg`.
 - HTML output embeds all configured views with CSS-only tabs (board connector, cable mirror,
-  pin order), inline tooltips/SRS links, and a capability status table with color swatches.
-  HTML embeds view SVGs without the page title/subtitle duplicated; standalone SVGs keep the
-  full title block.
+  pin order) in grouped mode: top-level capability group boxes expand on click into a floating
+  group panel listing sub-capability boxes with ratings/links, while single capability boxes
+  link directly to their SRS. HTML embeds view SVGs without the page title/subtitle duplicated;
+  standalone SVGs keep the full title block and show every capability expanded.
 - Each box/badge is wrapped in a link to the capability's `srs` URL and carries a tooltip
   with capability ID, class, status, requirements and SRS link.
 - `--check` verifies all committed outputs are current (used in CI).
@@ -232,3 +241,4 @@ python scripts/render_pinout.py \
 | 2026-12-25 | Render one box per capability for every pin (multi-capability pin cells): neutral pin header plus stacked/flowed capability boxes in board, cable-mirror and two-column ordered views; compact multi-column legend. | Jon Fortney | |
 | 2026-12-25 | Increase multi-view legibility: full-size 2000/1700 canvas, larger type and capability boxes, six-column legend, scrollable HTML view panels instead of shrink-to-fit. | Jon Fortney | |
 | 2026-12-25 | Add optional capability `rating` strings and pinout `rating_notes`: show amp/volt/range labels in capability boxes, key, tooltips and HTML table; widen canvases to 2200/1800. | Jon Fortney | |
+| 2026-12-25 | Add capability `children` grouping: grouped HTML views collapse capability groups behind clickable `▸ N` boxes with a floating member panel; standalone SVGs remain full-detail expanded. | Jon Fortney | |

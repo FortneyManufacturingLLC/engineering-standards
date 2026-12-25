@@ -19,12 +19,14 @@ proposed/partial capabilities as muted dashed badges/boxes for design previews.
 Optional multi-view capability-box mode (pinout manifest includes `views` and connector
 `layout.rows`): renders each pin as a neutral pin header plus one color-keyed box per
 capability it supports (pins can map to many capabilities; optional `rating` strings appear
-under each label), with:
+under each label). Standalone SVGs show all capability boxes expanded; HTML output embeds
+grouped views where capabilities with `children` collapse behind clickable `▸ N` group boxes
+that open a member panel. Views:
   - `board`   - physical connector face as viewed at the board header
   - `cable`   - left-right mirror of the physical view (cable connector mating face)
-  - `ordered` - pins in numerical order in two columns, all capability boxes per pin
-Use --svg-dir/--svg-prefix to write one SVG per view; HTML output includes view tabs.
-Legacy manifests without `views` keep the original badge-list output unchanged.
+  - `ordered` - pins in numerical order in two columns, capability groups per pin
+Use --svg-dir/--svg-prefix to write one SVG per view; HTML output includes view tabs and
+group expansion. Legacy manifests without `views` keep the original badge-list output unchanged.
 
 Usage:
   python scripts/render_pinout.py \
@@ -492,6 +494,55 @@ def _box_title(pin: Optional[dict], conn_id: str, cap: Optional[dict], status: s
     return " | ".join(bits)
 
 
+def _collect_descendants(cap: dict, by_id: Dict[str, dict], seen: Optional[set] = None) -> List[dict]:
+    if seen is None:
+        seen = set()
+    out: List[dict] = []
+    for child_id in cap.get("children", []) or []:
+        cid = str(child_id)
+        if cid in seen:
+            continue
+        seen.add(cid)
+        child = by_id.get(cid)
+        if child:
+            out.append(child)
+            out.extend(_collect_descendants(child, by_id, seen))
+    return out
+
+
+def _group_entries(caps: Sequence[dict]) -> List[Tuple[dict, List[dict]]]:
+    """Collapse child capabilities behind their present parent capability."""
+    by_id = {str(c.get("id")): c for c in caps}
+    if not by_id:
+        return []
+    present = set(by_id)
+    hidden = set()
+    for cap in caps:
+        for child in _collect_descendants(cap, by_id):
+            cid = str(child.get("id"))
+            if cid in present:
+                hidden.add(cid)
+    entries: List[Tuple[dict, List[dict]]] = []
+    for cap in caps:
+        cid = str(cap.get("id"))
+        if cid in hidden:
+            continue
+        descendant_ids = {str(d.get("id")) for d in _collect_descendants(cap, by_id)}
+        members = [x for x in caps if str(x.get("id")) in descendant_ids and str(x.get("id")) != cid]
+        entries.append((cap, members))
+    return entries
+
+
+def _group_attrs(pin: dict, conn_id: str, cap: dict, members: Sequence[dict]) -> str:
+    member_ids = ",".join(str(m.get("id")) for m in members)
+    pin_label = f"{conn_id} pin {pin.get('number', '')} - {pin.get('name', '')}"
+    return (
+        f'class="cap-group" tabindex="0" role="button" '
+        f'data-group-id="{esc(cap.get("id", ""))}" data-pin="{esc(pin_label)}" '
+        f'data-members="{esc(member_ids)}"'
+    )
+
+
 def _render_pin_cell(
     x: float,
     y: float,
@@ -503,6 +554,7 @@ def _render_pin_cell(
     cap_index: Dict[str, int],
     statuses: Dict[str, dict],
     show_unverified: bool,
+    grouped: bool = False,
 ) -> List[str]:
     """Render one connector cavity: pin header plus one box per capability."""
     parts: List[str] = []
@@ -534,6 +586,58 @@ def _render_pin_cell(
             f'<text x="{x + w / 2:.1f}" y="{y + 58:.1f}" text-anchor="middle" font-size="10.2" '
             f'fill="#627d98">No capability mapped</text>'
         )
+        parts.append("</g>")
+        return parts
+
+    if grouped:
+        entries = _group_entries(caps)
+        box_h = 46.0
+        box_gap = 5.0
+        box_w = w - 12.0
+        box_top = y + 42.0
+        for idx, (cap, members) in enumerate(entries):
+            cid = str(cap.get("id", ""))
+            state = _cap_state(cap, cap_index, statuses, show_unverified)
+            if not state["visible"]:
+                continue
+            cy = box_top + idx * (box_h + box_gap)
+            label = str(cap.get("short_label") or cap.get("label") or cid)
+            rating = str(cap.get("rating") or "")
+            label_fs = 11.4 if len(label) <= 12 else 10.4
+            srs = cap.get("srs")
+            title = _box_title(pin, conn_id, cap, state["status"])
+            if members:
+                title += f" | click to expand {len(members)} sub-capabilities"
+                parts.append(f'<g {_group_attrs(pin, conn_id, cap, members)}>')
+                link_close = ""
+            else:
+                link_open = f'<a href="{esc(srs)}" target="_blank">' if srs else ""
+                if link_open:
+                    parts.append(link_open)
+                parts.append("<g>")
+                link_close = "</a>" if link_open else ""
+            parts.append(f"<title>{esc(title)}</title>")
+            parts.append(
+                f'<rect x="{x + 6:.1f}" y="{cy:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="6" '
+                f'fill="{state["fill"]}" stroke="{state["stroke"]}" stroke-width="1.6"{state["dash"]}/>'
+            )
+            parts.append(
+                f'<text x="{x + 17:.1f}" y="{cy + 18:.1f}" font-size="{label_fs}" font-weight="700" '
+                f'fill="{state["text"]}">{esc(label)}</text>'
+            )
+            if rating:
+                parts.append(
+                    f'<text x="{x + 17:.1f}" y="{cy + 33:.1f}" font-size="9.2" '
+                    f'fill="{state["text"]}" opacity="0.86">{esc(rating)}</text>'
+                )
+            if members:
+                parts.append(
+                    f'<text x="{x + w - 19:.1f}" y="{cy + 18:.1f}" text-anchor="end" font-size="9.4" '
+                    f'font-weight="600" fill="{state["text"]}" opacity="0.82">▸ {len(members)}</text>'
+                )
+            parts.append("</g>")
+            if link_close:
+                parts.append(link_close)
         parts.append("</g>")
         return parts
 
@@ -648,6 +752,7 @@ def _board_body(
     pinout: dict,
     statuses: Dict[str, dict],
     show_unverified: bool,
+    grouped: bool = False,
 ) -> float:
     conns = pinout.get("connectors", [])
     if not conns:
@@ -676,7 +781,16 @@ def _board_body(
         min_cell_w = cell_w if min_cell_w is None else min(min_cell_w, cell_w)
     chip_cols = 2 if (min_cell_w or 0.0) >= 130.0 else 1
 
-    def _cell_height(ncaps: int) -> float:
+    def _cell_height(pin: dict) -> float:
+        if grouped:
+            caps_list = [
+                cap_by_id[c]
+                for c in (str(z) for z in pin.get("capabilities", []))
+                if c in cap_by_id
+            ]
+            navail = max(1, len(_group_entries(caps_list)))
+            return 42.0 + navail * 46.0 + (navail - 1) * 5.0 + 10.0
+        ncaps = len(pin.get("capabilities", []))
         chip_rows = max(1, (ncaps + chip_cols - 1) // chip_cols)
         return chip_header_h + chip_rows * chip_h + (chip_rows - 1) * chip_gap + 10.0
 
@@ -685,10 +799,7 @@ def _board_body(
         row_heights: List[float] = []
         for _row, rpins, _offset in row_specs:
             row_heights.append(
-                max(
-                    (_cell_height(len(pin_map[p].get("capabilities", []))) for p in rpins),
-                    default=54.0,
-                )
+                max((_cell_height(pin_map[p]) for p in rpins), default=54.0)
             )
         housing_h = header_h + sum(row_heights) + (len(row_specs) - 1) * row_gap + bottom_pad
         parts.append(
@@ -720,10 +831,11 @@ def _board_body(
                     for c in (str(z) for z in pin.get("capabilities", []))
                     if c in cap_by_id
                 ]
-                cell_h = _cell_height(len(pin.get("capabilities", [])))
+                cell_h = _cell_height(pin)
                 parts.extend(
                     _render_pin_cell(
-                        x, row_y, cell_w, cell_h, pin, conn_id, caps, cap_index, statuses, show_unverified
+                        x, row_y, cell_w, cell_h, pin, conn_id, caps, cap_index, statuses,
+                        show_unverified, grouped=grouped
                     )
                 )
             row_y += row_heights[row_idx] + row_gap
@@ -747,26 +859,33 @@ def _ordered_pin_row(
     cap_index: Dict[str, int],
     statuses: Dict[str, dict],
     show_unverified: bool,
+    grouped: bool = False,
 ) -> float:
-    """Render one pin row (header + all capability boxes) and return its height."""
+    """Render one pin row (header + capability boxes/groups) and return its height."""
     pin_no = str(pin.get("number", ""))
     pin_name = str(pin.get("name", ""))
     pad = 16.0
     chip_h = 40.0
     chip_gap = 6.0
     avail = w - 2 * pad
+    entries = _group_entries(caps) if grouped else [(cap, []) for cap in caps]
     items = []
-    for cap in caps:
+    for cap, members in entries:
         cid = str(cap.get("id", ""))
         state = _cap_state(cap, cap_index, statuses, show_unverified)
         if not state["visible"]:
             continue
         label = str(cap.get("short_label") or cap.get("label") or cid)
         rating = str(cap.get("rating") or "")
-        cw = max(96.0, len(label) * 6.2 + 18.0, len(rating) * 5.3 + 18.0)
-        items.append((cap, state, label, rating, cw))
-    rows: List[List[Tuple[dict, dict, str, str, float]]] = []
-    current: List[Tuple[dict, dict, str, str, float]] = []
+        if grouped and members:
+            cw = max(170.0, max(len(label) * 6.4, len(rating) * 5.5) + 78.0)
+        elif grouped:
+            cw = max(150.0, max(len(label) * 6.4, len(rating) * 5.5) + 26.0)
+        else:
+            cw = max(96.0, len(label) * 6.2 + 18.0, len(rating) * 5.3 + 18.0)
+        items.append((cap, state, label, rating, cw, members))
+    rows: List[List[Tuple[dict, dict, str, str, float, List[dict]]]] = []
+    current: List[Tuple[dict, dict, str, str, float, List[dict]]] = []
     current_w = 0.0
     for item in items:
         cw = item[4]
@@ -813,28 +932,53 @@ def _ordered_pin_row(
     cy = y + 44.0
     for row in rows:
         cx = x + pad
-        for cap, state, label, rating, cw in row:
+        for cap, state, label, rating, cw, members in row:
             srs = cap.get("srs")
-            link_open = f'<a href="{esc(srs)}" target="_blank">' if srs else ""
-            parts.append(link_open)
-            parts.append("<g>")
-            parts.append(f"<title>{esc(_box_title(pin, conn_id, cap, state['status']))}</title>")
+            title = _box_title(pin, conn_id, cap, state["status"])
+            if members:
+                title += f" | click to expand {len(members)} sub-capabilities"
+                parts.append(f'<g {_group_attrs(pin, conn_id, cap, members)}>')
+                link_close = ""
+            else:
+                link_open = f'<a href="{esc(srs)}" target="_blank">' if srs else ""
+                if link_open:
+                    parts.append(link_open)
+                parts.append("<g>")
+                link_close = "</a>" if link_open else ""
+            parts.append(f"<title>{esc(title)}</title>")
             parts.append(
                 f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{cw:.1f}" height="{chip_h:.1f}" rx="5" '
                 f'fill="{state["fill"]}" stroke="{state["stroke"]}" stroke-width="1.6"{state["dash"]}/>'
             )
-            parts.append(
-                f'<text x="{cx + cw / 2:.1f}" y="{cy + 15.5:.1f}" text-anchor="middle" '
-                f'font-size="10.6" font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
-            )
-            if rating:
+            if grouped:
                 parts.append(
-                    f'<text x="{cx + cw / 2:.1f}" y="{cy + 29.5:.1f}" text-anchor="middle" '
-                    f'font-size="8.9" fill="{state["text"]}" opacity="0.86">{esc(rating)}</text>'
+                    f'<text x="{cx + 12:.1f}" y="{cy + 15.5:.1f}" font-size="10.8" '
+                    f'font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
                 )
+                if rating:
+                    parts.append(
+                        f'<text x="{cx + 12:.1f}" y="{cy + 29.5:.1f}" font-size="9.0" '
+                        f'fill="{state["text"]}" opacity="0.86">{esc(rating)}</text>'
+                    )
+                if members:
+                    parts.append(
+                        f'<text x="{cx + cw - 10:.1f}" y="{cy + 15.5:.1f}" text-anchor="end" '
+                        f'font-size="9.4" font-weight="600" fill="{state["text"]}" opacity="0.82">'
+                        f'▸ {len(members)}</text>'
+                    )
+            else:
+                parts.append(
+                    f'<text x="{cx + cw / 2:.1f}" y="{cy + 15.5:.1f}" text-anchor="middle" '
+                    f'font-size="10.6" font-weight="600" fill="{state["text"]}">{esc(label)}</text>'
+                )
+                if rating:
+                    parts.append(
+                        f'<text x="{cx + cw / 2:.1f}" y="{cy + 29.5:.1f}" text-anchor="middle" '
+                        f'font-size="8.9" fill="{state["text"]}" opacity="0.86">{esc(rating)}</text>'
+                    )
             parts.append("</g>")
-            if link_open:
-                parts.append("</a>")
+            if link_close:
+                parts.append(link_close)
             cx += cw + chip_gap
         cy += chip_h + chip_gap
     parts.append("</g>")
@@ -851,6 +995,7 @@ def _ordered_body(
     pinout: dict,
     statuses: Dict[str, dict],
     show_unverified: bool,
+    grouped: bool = False,
 ) -> float:
     pins: List[Tuple[str, dict, List[dict]]] = []
     for conn in pinout.get("connectors", []):
@@ -883,7 +1028,8 @@ def _ordered_body(
             cursor = top + 26.0
         for conn_id, pin, caps in group:
             row_h = _ordered_pin_row(
-                parts, col_x, cursor, col_w, conn_id, pin, caps, cap_index, statuses, show_unverified
+                parts, col_x, cursor, col_w, conn_id, pin, caps, cap_index, statuses,
+                show_unverified, grouped=grouped
             )
             cursor += row_h + 10.0
         bottoms.append(cursor - 10.0 if group else top)
@@ -907,8 +1053,9 @@ def _legend(
     )
     parts.append(
         f'<text x="{x0:.1f}" y="{top + 42:.1f}" font-size="12" fill="#486581">'
-        f'Each box is one capability with its provisional rating/range. Color keys capability class; '
-        f'dashed border = unverified preview; click a box to open its SRS.</text>'
+        f'Each box is one capability with its provisional rating/range; group boxes marked ▸ N expand '
+        f'into their sub-capabilities in the HTML preview. Color keys capability class; '
+        f'dashed border = unverified preview; click a single capability box to open its SRS.</text>'
     )
     grid_top = top + 56.0
     cols = 6 if width >= 1500.0 else 4
@@ -990,7 +1137,7 @@ def _finish_svg(width: int, height: float, title: str, body: List[str]) -> str:
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height:.0f}" '
         f'viewBox="0 0 {width} {height:.0f}" role="img" aria-label="{esc(title)}">',
-        "<style>text { font-family: 'Segoe UI', Arial, sans-serif; }</style>",
+        "<style>text { font-family: 'Segoe UI', Arial, sans-serif; } .cap-group { cursor: pointer; } .cap-group:hover rect { opacity: 0.92; }</style>",
         f'<rect width="{width}" height="{height:.0f}" fill="#f7f9fb"/>',
     ]
     parts.extend(body)
@@ -1006,6 +1153,7 @@ def render_view_svg(
     statuses: Dict[str, dict],
     show_unverified: bool,
     include_global_header: bool = True,
+    grouped: bool = False,
 ) -> str:
     width = VIEW_WIDTHS.get(view_id, 1800)
     margin = MULTIVIEW_MARGIN
@@ -1033,10 +1181,12 @@ def render_view_svg(
             pinout,
             statuses,
             show_unverified,
+            grouped=grouped,
         )
     elif view_id == "ordered":
         top = _ordered_body(
-            body, margin, inner_w, top, cap_by_id, cap_index, pinout, statuses, show_unverified
+            body, margin, inner_w, top, cap_by_id, cap_index, pinout, statuses,
+            show_unverified, grouped=grouped
         )
     else:
         raise ValueError(f"unsupported pinout view id: {view_id!r}")
@@ -1110,6 +1260,140 @@ def render_multiview_html(
     if rating_notes:
         items = "".join(f"<li>{esc(n)}</li>" for n in rating_notes)
         rating_notes_html = f'<h2>Rating notes</h2>\n<ul class="rating-notes">\n{items}\n</ul>\n'
+    js_caps: List[dict] = []
+    for cap in capabilities:
+        cid = str(cap.get("id", ""))
+        state = _cap_state(cap, cap_index, statuses, show_unverified)
+        js_caps.append(
+            {
+                "id": cid,
+                "label": cap.get("label", ""),
+                "short_label": cap.get("short_label") or cap.get("label") or cid,
+                "category": cap.get("category", ""),
+                "rating": cap.get("rating", ""),
+                "srs": cap.get("srs", ""),
+                "requirements": list(cap.get("requirements", [])),
+                "children": list(cap.get("children", [])),
+                "status": state["status"],
+                "fill": state["fill"],
+                "stroke": state["stroke"],
+                "text": state["text"],
+                "dash": bool(state["dash"]),
+                "visible": state["visible"],
+            }
+        )
+    js_json = json.dumps(js_caps, ensure_ascii=False).replace("</", "<\\/")
+    group_ui = """
+<div id="group-popover" class="group-popover" hidden role="dialog" aria-label="Capability group">
+  <div class="group-popover-head">
+    <div>
+      <div id="group-title" class="group-title"></div>
+      <div id="group-sub" class="group-sub"></div>
+    </div>
+    <div class="group-actions">
+      <a id="group-srs" class="group-srs" href="#" target="_blank" rel="noopener">Open SRS</a>
+      <button type="button" id="group-close" class="group-close" aria-label="Close group">×</button>
+    </div>
+  </div>
+  <div id="group-members" class="group-members"></div>
+</div>
+<script type="application/json" id="pinout-capabilities">__PINOUT_CAPABILITIES_JSON__</script>
+<script>
+(function () {
+  var caps = {};
+  var dataEl = document.getElementById('pinout-capabilities');
+  if (!dataEl) return;
+  try {
+    JSON.parse(dataEl.textContent).forEach(function (c) { caps[c.id] = c; });
+  } catch (e) { return; }
+  var pop = document.getElementById('group-popover');
+  if (!pop) return;
+  var titleEl = document.getElementById('group-title');
+  var subEl = document.getElementById('group-sub');
+  var membersEl = document.getElementById('group-members');
+  var srsEl = document.getElementById('group-srs');
+  var closeBtn = document.getElementById('group-close');
+  var activeEl = null;
+  function closePopover() { pop.hidden = true; activeEl = null; }
+  function makeMember(c) {
+    var a = document.createElement('a');
+    a.className = 'cap-detail';
+    a.href = c.srs || '#';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.style.background = c.fill;
+    a.style.borderColor = c.stroke;
+    a.style.color = c.text;
+    a.style.borderStyle = c.dash ? 'dashed' : 'solid';
+    var label = document.createElement('div');
+    label.className = 'cap-detail-label';
+    label.textContent = c.short_label || c.id;
+    a.appendChild(label);
+    if (c.rating) {
+      var rating = document.createElement('div');
+      rating.className = 'cap-detail-rating';
+      rating.textContent = c.rating;
+      a.appendChild(rating);
+    }
+    var meta = document.createElement('div');
+    meta.className = 'cap-detail-meta';
+    meta.textContent = (c.category || '') + ' · ' + c.status;
+    a.appendChild(meta);
+    a.title = c.id + ' - ' + c.label + ' | class: ' + c.category + ' | rating: ' + c.rating +
+      ' | status: ' + c.status +
+      (c.requirements && c.requirements.length ? ' | requirements: ' + c.requirements.join(', ') : '');
+    return a;
+  }
+  function positionPopover(anchor, event) {
+    pop.hidden = false;
+    var rect = anchor.getBoundingClientRect();
+    var w = pop.offsetWidth;
+    var h = pop.offsetHeight;
+    var margin = 10;
+    var left = (event && typeof event.clientX === 'number' && event.clientX > 0) ? event.clientX + 12 : rect.left;
+    var top = rect.bottom + 8;
+    if (left + w > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - w - margin);
+    if (left < margin) left = margin;
+    if (top + h > window.innerHeight - margin) {
+      var above = rect.top - h - 8;
+      top = above >= margin ? above : Math.max(margin, window.innerHeight - h - margin);
+    }
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+  function openGroup(el, event) {
+    if (activeEl === el && !pop.hidden) { closePopover(); return; }
+    var parent = caps[el.getAttribute('data-group-id')];
+    if (!parent) return;
+    var ids = (el.getAttribute('data-members') || '').split(',').filter(Boolean);
+    var members = ids.map(function (id) { return caps[id]; }).filter(Boolean);
+    titleEl.textContent = (parent.short_label || parent.id) + '  ·  ' + members.length + ' capabilities';
+    var pin = el.getAttribute('data-pin') || '';
+    subEl.textContent = (parent.rating ? parent.rating + '  ·  ' : '') + pin;
+    srsEl.style.display = parent.srs ? '' : 'none';
+    if (parent.srs) srsEl.href = parent.srs;
+    membersEl.innerHTML = '';
+    members.forEach(function (c) { membersEl.appendChild(makeMember(c)); });
+    activeEl = el;
+    positionPopover(el, event);
+  }
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest ? e.target.closest('.cap-group') : null;
+    if (g) { e.preventDefault(); openGroup(g, e); return; }
+    if (!pop.hidden && !(e.target.closest && e.target.closest('.group-popover'))) closePopover();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closePopover(); return; }
+    if (e.key === 'Enter' || e.key === ' ') {
+      var g = e.target.closest ? e.target.closest('.cap-group') : null;
+      if (g) { e.preventDefault(); openGroup(g, null); }
+    }
+  });
+  closeBtn.addEventListener('click', closePopover);
+  window.addEventListener('resize', closePopover);
+})();
+</script>
+""".replace("__PINOUT_CAPABILITIES_JSON__", js_json)
     css_extra = "\n  ".join(dynamic_css)
     return f"""<!doctype html>
 <html lang="en">
@@ -1142,13 +1426,27 @@ def render_multiview_html(
   .status.invalid {{ background: #b71c1c; }}
   .rating-notes {{ color: #486581; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }}
   .note {{ color: #627d98; font-size: 12px; margin-top: 12px; line-height: 1.45; }}
-  @media print {{ .view-panel {{ display: block !important; page-break-inside: avoid; margin-bottom: 16px; }} .view-tabs {{ display: none; }} }}
+  [hidden] {{ display: none !important; }}
+  .group-popover {{ position: fixed; z-index: 1000; width: min(760px, calc(100vw - 24px)); max-height: 72vh; overflow: auto; background: #fff; border: 1px solid #9fb3c8; border-radius: 10px; box-shadow: 0 10px 30px rgba(16,42,67,.22); padding: 14px; }}
+  .group-popover-head {{ display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }}
+  .group-title {{ font-size: 16px; font-weight: 700; color: #102a43; }}
+  .group-sub {{ font-size: 12.5px; color: #486581; margin-top: 2px; }}
+  .group-actions {{ display: flex; gap: 8px; align-items: center; flex-shrink: 0; }}
+  .group-srs {{ font-size: 12px; color: #1565c0; }}
+  .group-close {{ border: 1px solid #bcccdc; background: #f7f9fb; border-radius: 6px; width: 28px; height: 28px; font-size: 18px; line-height: 1; cursor: pointer; color: #243b53; }}
+  .group-members {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }}
+  .cap-detail {{ display: block; text-decoration: none; border: 2px solid; border-radius: 7px; padding: 8px 10px; }}
+  .cap-detail:hover {{ filter: brightness(0.96); }}
+  .cap-detail-label {{ font-size: 12.5px; font-weight: 700; }}
+  .cap-detail-rating {{ font-size: 11px; opacity: .88; margin-top: 2px; }}
+  .cap-detail-meta {{ font-size: 10px; opacity: .75; margin-top: 4px; }}
+  @media print {{ .view-panel {{ display: block !important; page-break-inside: avoid; margin-bottom: 16px; }} .view-tabs {{ display: none; }} .group-popover {{ display: none !important; }} }}
 </style>
 </head>
 <body>
 <h1>{esc(title)}</h1>
 <div class="subtitle">{esc(subtitle)}</div>
-<div class="view-hint">Views are shown at full readable size. If your window is narrower than the diagram, scroll inside the white panel; or open the standalone SVG.</div>
+<div class="view-hint">Pins show top-level capability groups; click a group box marked ▸ N to expand its sub-capabilities (click again or press Esc to close). Views render at full readable size — scroll inside the white panel if your window is narrower than the diagram; standalone SVG files show all capabilities expanded.</div>
 <div class="views">
 {''.join(radio_inputs)}
 <div class="view-tabs" role="tablist">
@@ -1165,7 +1463,8 @@ def render_multiview_html(
 {''.join(rows)}
 </tbody>
 </table>
-{rating_notes_html}<p class="note">Generated by <code>engineering-standards/scripts/render_pinout.py</code>. Capability boxes are color-keyed by class and show provisional ratings/ranges; dashed boxes are unverified preview items; hover for capability ID, class, rating, status, requirements and SRS link. A capability earns a verified box only when all MUST/MUST NOT requirements are verified and all SHOULD/SHOULD NOT requirements are verified or waived. Use the tabs to switch between the board connector face, the mirrored cable connector face and numerical pin order; scroll inside the view panel when the diagram is wider than your window. {'Unverified capabilities are shown as preview boxes.' if show_unverified else 'Unverified capabilities are hidden by default.'}</p>
+{rating_notes_html}<p class="note">Generated by <code>engineering-standards/scripts/render_pinout.py</code>. Capability boxes are color-keyed by class and show provisional ratings/ranges; dashed boxes are unverified preview items; hover for capability ID, class, rating, status, requirements and SRS link. A capability earns a verified box only when all MUST/MUST NOT requirements are verified and all SHOULD/SHOULD NOT requirements are verified or waived. Use the tabs to switch between the board connector face, the mirrored cable connector face and numerical pin order; click a group box marked ▸ N to expand its sub-capabilities as a group. Scroll inside the view panel when the diagram is wider than your window. {'Unverified capabilities are shown as preview boxes.' if show_unverified else 'Unverified capabilities are hidden by default.'}</p>
+{group_ui}
 </body>
 </html>
 """
@@ -1209,7 +1508,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             }
             embedded_views = {
                 vid: render_view_svg(
-                    vid, cfg, capabilities, pinout, statuses, args.show_unverified, include_global_header=False
+                    vid, cfg, capabilities, pinout, statuses, args.show_unverified,
+                    include_global_header=False, grouped=True
                 )
                 for vid, cfg in view_entries
             }
