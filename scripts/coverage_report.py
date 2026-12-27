@@ -130,8 +130,8 @@ def build_report(plan, model, pinout, boards, equipment, registry):
     for case in report["cases"]:
         for field in ("capability_ids", "candidate_channels", "equipment_ids", "board_ids"):
             string_references(case[field], f"case {case['id']} {field}")
-        if type(case["channels_per_instance"]) is not int or case["channels_per_instance"] < 1:
-            raise ValueError(f"Coverage case needs a positive resource count: {case['id']}")
+        if type(case["channels_per_instance"]) is not int or case["channels_per_instance"] < 0:
+            raise ValueError(f"Coverage case needs a nonnegative resource count: {case['id']}")
         if not set(case["capability_ids"]) <= capability_ids:
             raise ValueError(f"Unknown shared capability in {case['id']}")
         if not set(case["candidate_channels"]) <= set(channel_ids):

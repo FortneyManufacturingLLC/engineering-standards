@@ -49,6 +49,8 @@ Catalog record and scenario identities are unique. Each numeric check names equi
 included in its case. A minimum demand below the model limit leaves upper demand unresolved.
 A minimum demand above that limit establishes a numeric gap. Nonfinite values, booleans,
 empty numeric lists and malformed comparison ranges fail validation.
+Dedicated transport or power-path cases may consume zero logical field channels. Their
+companion resources still require allocation and engineering review.
 
 ## Electrical and transport coverage review
 

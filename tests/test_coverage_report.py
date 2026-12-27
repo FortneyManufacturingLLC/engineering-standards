@@ -136,12 +136,20 @@ class CoverageReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unrelated equipment"):
             self.report()
 
-    def test_resource_count_requires_positive_integer(self):
-        for value in (0, -1, True, 1.5):
+    def test_resource_count_requires_nonnegative_integer(self):
+        for value in (-1, True, 1.5):
             with self.subTest(value=value):
                 self.plan["cases"][0]["channels_per_instance"] = value
-                with self.assertRaisesRegex(ValueError, "positive resource count"):
+                with self.assertRaisesRegex(ValueError, "nonnegative resource count"):
                     self.report()
+
+    def test_dedicated_transport_case_can_use_no_field_channels(self):
+        self.plan["cases"][0].update(channels_per_instance=0, candidate_channels=[])
+        for channel in self.plan["channels"]:
+            channel["case_ids"] = []
+        self.plan["scenarios"][0]["allocations"][0]["channels"] = []
+        report = self.report()
+        self.assertEqual(report["scenarios"][0]["used_channels"], [])
 
     def test_duplicate_candidate_reference_rejected(self):
         self.plan["cases"][0]["candidate_channels"].append("IO1")
