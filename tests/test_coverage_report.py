@@ -119,6 +119,22 @@ class CoverageReportTests(unittest.TestCase):
         self.assertEqual(report["cases"][0]["numeric_status"], "target-gap")
         self.assertEqual(report["cases"][0]["equipment_evidence"][0]["id"], "SYNTHETIC-LOAD")
 
+    def test_pinout_subject_cannot_be_borrowed_from_another_assembly(self):
+        self.pinout["subject"]["assembly_variant"] = "different-assembly"
+        with self.assertRaisesRegex(ValueError, "pinout subject"):
+            self.report()
+
+    def test_invalid_or_duplicate_pinout_groups_rejected(self):
+        for value in (-1, 0, True, 1.5):
+            with self.subTest(value=value):
+                self.pinout["groups"][0]["channel_count"] = value
+                with self.assertRaisesRegex(ValueError, "positive channel count"):
+                    self.report()
+        self.pinout["groups"][0]["channel_count"] = 2
+        self.pinout["groups"].append(copy.deepcopy(self.pinout["groups"][0]))
+        with self.assertRaisesRegex(ValueError, "Duplicate coverage pinout group"):
+            self.report()
+
     def test_duplicate_source_and_scenario_identities_rejected(self):
         for records in (self.boards["records"], self.equipment["records"],
                         self.registry["capabilities"], self.plan["scenarios"]):

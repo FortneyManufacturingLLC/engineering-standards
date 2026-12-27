@@ -97,6 +97,8 @@ def numeric_comparison(parameter, model_parameter, relation):
 def build_report(plan, model, pinout, boards, equipment, registry):
     if plan["schema_version"] != 1 or plan["model"] != model["id"]:
         raise ValueError("Coverage plan model/schema mismatch")
+    if pinout.get("subject") != model["identity"]:
+        raise ValueError("Coverage pinout subject differs from the model identity")
     board_records = unique_index(boards["records"], "id", "source board")
     equipment_records = unique_index(equipment["records"], "id", "source equipment")
     capability_ids = set(unique_index(registry["capabilities"], "id", "source capability"))
@@ -105,7 +107,9 @@ def build_report(plan, model, pinout, boards, equipment, registry):
     if type(expected_count) is not int or expected_count < 1 or len(channel_ids) != expected_count:
         raise ValueError("Coverage channel count differs from the model target")
     expected = []
-    for group in pinout["groups"]:
+    for group in unique_index(pinout["groups"], "id", "coverage pinout group").values():
+        if type(group["channel_count"]) is not int or group["channel_count"] < 1:
+            raise ValueError(f"Coverage pinout group needs a positive channel count: {group['id']}")
         expected.extend([group["id"]] * group["channel_count"])
     if [channel["group"] for channel in plan["channels"]] != expected:
         raise ValueError("Coverage group membership differs from the existing logical-group target")
