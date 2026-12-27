@@ -1,13 +1,13 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Hardware and Embedded SRS Addendum
-version: 0.2.0
+version: 0.2.1
 status: draft
 owner: Systems Engineering & Documentation
 authors:
   - Jon Fortney
 created: 2026-12-24
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 review_cycle: Quarterly
 license: CC-BY-SA-4.0
 notes: Org extension to the AgOpenGPS-Nexus-based SRS standard for boards, electronics, firmware and manufacturing.
@@ -68,6 +68,9 @@ addresses the categories that apply:
 Requirements that depend on population options SHALL state which build/population they
 apply to and whether the option is default, DNP or future.
 
+For family/model projects, use the [family workflow](family-workflow.md) to separate shared
+capability criteria from each model's selected parameters, populations and evidence.
+
 ## 3. Physical requirements and verifiable limits
 
 - State the conditions with the number: ambient temperature, supply voltage, load, duty
@@ -83,6 +86,19 @@ apply to and whether the option is default, DNP or future.
 - Hardware interlocks, break-before-make, backfeed prevention, reverse isolation and
   unpowered-injection behaviour are requirements, not implementation details, when a fault
   could damage circuitry or defeat safety.
+
+### Transport and operating profiles
+
+For each equipment variant and selected profile, record supply, signal and return paths
+with their own limits. Permanent actuator power, logic drive and current-loop burden have
+separate budgets. A published minimum drive current leaves maximum demand open.
+
+For UART, I2C, SPI, CAN and network alternatives, record physical-layer limits, framing and
+overhead, configured message contents, update frequency, throughput, latency/jitter and
+device response time where available. Preserve the source's conditions and unknowns.
+Check simultaneous traffic and shared peripheral resources under the selected profile.
+Record exclusivity when switching transports or output modes on one device changes the
+available data, rate or physical pin function.
 
 ## 4. Verification evidence for hardware
 
@@ -151,6 +167,11 @@ Before removing or changing an existing hardware/firmware function:
    links, rail monitors, inhibit chain, etc.) until the audit and replacement gate are
    complete.
 
+Use Git revisions for research, documentation and tooling changes. Reserve PCB revision
+advancement for a controlled fabrication release or produced board. Record assembly
+population and variant identities separately, and bind hardware evidence to the exact
+PCB and assembly under test.
+
 ## 8. Design gates and deliverables before scaling
 
 For repeated channel/group hardware (for example a four-channel power stage replicated
@@ -169,4 +190,5 @@ across a board):
 
 | Date | Summary | Author | PR / Issue |
 |---|---|---|---|
+| 2026-12-26 | Added family/model ownership, transport-profile review, quantity semantics and fabrication/assembly revision guidance. | Codex for Fortney Manufacturing | |
 | 2026-12-24 | Rebased addendum on the AgOpenGPS-Nexus requirements/verification/traceability conventions (Summary, Key Metrics / Verification, Verification Artifact, inline change log). | Jon Fortney | |

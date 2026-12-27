@@ -1,13 +1,13 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Markdown Style Guide
-version: 0.1.0
+version: 0.1.1
 status: draft
 owner: Systems Engineering & Documentation
 authors:
   - Jon Fortney
 created: 2026-12-24
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 review_cycle: Quarterly
 license: CC-BY-SA-4.0
 notes: Readability and styling conventions for Fortney engineering docs and SRS artifacts.
@@ -21,11 +21,12 @@ upstream formatting.
 
 ## 1. Front-load the document
 
-- Start with a one-sentence purpose, then an **At a glance** table or 3–5 bullets: status,
-  scope, key counts, next action.
+- Start with a short purpose and the information needed to use or review the document.
+  Add a status summary, table or navigation only when it helps the reader act.
 - For docs over ~150 lines, add a short **On this page** list or rely on generated indexes
   (`srs-index.md`). Prefer generated indexes so headings and links cannot drift.
-- End long docs with **Read next** links to related docs.
+- Link related material where the reader needs it. Avoid duplicating surrounding headings,
+  counts or labels as decorative summaries.
 
 ## 2. Callout vocabulary
 
@@ -89,9 +90,10 @@ a compact card so readers get the decision in seconds:
 
 ## 8. Generated content
 
-Generated files (health report, manifest, evidence register, index, impact report) carry a
-`GENERATED FILE - do not edit by hand` notice and a regeneration command. CI checks they are
-up to date. Edit the source SRS or evidence register, then regenerate.
+Generated reports identify their authoritative source and regeneration workflow. Keep
+commands in the report or an adjacent linked workflow. CI checks generated artifacts for
+drift. Edit the source SRS, model, evidence or coverage plan, then regenerate. Machine-readable
+formats retain their schema and source identities without prose fields added for decoration.
 
 ## 9. Checklists
 
@@ -110,4 +112,5 @@ Use `- [ ]` task lists for author pre-flight and reviewer checklists; split "aut
 
 | Date | Summary | Author | PR / Issue |
 |---|---|---|---|
+| 2026-12-26 | Tightened reader-focused summaries and aligned generated-content guidance with source-driven report workflows. | Codex for Fortney Manufacturing | |
 | 2026-12-24 | Initial Markdown style guide: at-a-glance, callouts, tables, examples, diagrams, decision cards, typography, generated content. | Jon Fortney | |

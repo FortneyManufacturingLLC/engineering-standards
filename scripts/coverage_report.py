@@ -6,11 +6,12 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
 
-from family_model import digest, project_path
+from family_model import digest, project_path, string_references, unique_index
 
 UNIT_SCALE = {"A": ("current", 1), "mA": ("current", 0.001),
               "V": ("voltage", 1), "mV": ("voltage", 0.001)}
@@ -48,8 +49,28 @@ def validate_scenario(scenario, cases, channels):
 
 
 def numeric_comparison(parameter, model_parameter, relation):
+    if relation not in ("at-most", "inside", "model-options-in-range"):
+        raise ValueError(f"Unknown coverage comparison relation {relation}")
     value = parameter["value"]
     target = model_parameter["value"]
+    for label, quantity in (("source", value), ("model", target)):
+        if quantity is None:
+            continue
+        values = quantity if isinstance(quantity, list) else [quantity]
+        if not values or any(type(item) not in (int, float) or not math.isfinite(item) for item in values):
+            raise ValueError(f"Coverage {label} quantity needs finite numeric values")
+        if isinstance(quantity, list) and len(quantity) == 2 and quantity[0] > quantity[1]:
+            if label == "source" or relation == "inside":
+                raise ValueError(f"Coverage {label} range must be ordered")
+    if relation == "at-most" and isinstance(target, list):
+        raise ValueError("At-most comparison needs a scalar model limit")
+    if relation == "inside" and target is not None and (not isinstance(target, list) or len(target) != 2):
+        raise ValueError("Inside comparison needs a two-value model range")
+    if relation == "model-options-in-range":
+        if value is not None and (not isinstance(value, list) or len(value) != 2):
+            raise ValueError("Model-options comparison needs a two-value source range")
+        if target is not None and not isinstance(target, list):
+            raise ValueError("Model-options comparison needs a list of model choices")
     if value is None or target is None or "unknown" in parameter["kind"]:
         return dict(status="unresolved", reason="Source quantity or model value remains unresolved.")
     source_unit = UNIT_SCALE.get(parameter["unit"])
@@ -60,6 +81,8 @@ def numeric_comparison(parameter, model_parameter, relation):
     values = [item * scale for item in value] if isinstance(value, list) else [value * scale]
     if relation == "at-most":
         fits = max(values) <= target
+        if fits and "minimum" in parameter["kind"]:
+            return dict(status="unresolved", reason="A published minimum provides no upper demand bound for this model limit.")
     elif relation == "inside":
         fits = min(values) >= target[0] and max(values) <= target[1]
     elif relation == "model-options-in-range":
@@ -67,8 +90,6 @@ def numeric_comparison(parameter, model_parameter, relation):
         excluded = [item for item in target if item not in allowed]
         status = "within-target-value" if not excluded else "partial-target-envelope" if allowed else "target-gap"
         return dict(status=status, reason=f"Nominal model choices within source range {allowed}, outside {excluded}. Excitation implementation remains a separate binding.")
-    else:
-        raise ValueError(f"Unknown coverage comparison relation {relation}")
     return dict(status="within-target-value" if fits else "target-gap",
                 reason="Comparison of the published quantity with the proposed model value. Source semantics and pending qualification remain attached.")
 
@@ -76,21 +97,24 @@ def numeric_comparison(parameter, model_parameter, relation):
 def build_report(plan, model, pinout, boards, equipment, registry):
     if plan["schema_version"] != 1 or plan["model"] != model["id"]:
         raise ValueError("Coverage plan model/schema mismatch")
-    board_records = {record["id"]: record for record in boards["records"]}
-    equipment_records = {record["id"]: record for record in equipment["records"]}
-    capability_ids = {entry["id"] for entry in registry["capabilities"]}
-    channel_ids = [channel["id"] for channel in plan["channels"]]
+    if pinout.get("subject") != model["identity"]:
+        raise ValueError("Coverage pinout subject differs from the model identity")
+    board_records = unique_index(boards["records"], "id", "source board")
+    equipment_records = unique_index(equipment["records"], "id", "source equipment")
+    capability_ids = set(unique_index(registry["capabilities"], "id", "source capability"))
+    channel_ids = list(unique_index(plan["channels"], "id", "coverage channel"))
     expected_count = model["parameters"]["field_channel_count"]["value"]
-    if len(set(channel_ids)) != expected_count or len(channel_ids) != expected_count:
+    if type(expected_count) is not int or expected_count < 1 or len(channel_ids) != expected_count:
         raise ValueError("Coverage channel count differs from the model target")
     expected = []
-    for group in pinout["groups"]:
+    for group in unique_index(pinout["groups"], "id", "coverage pinout group").values():
+        if type(group["channel_count"]) is not int or group["channel_count"] < 1:
+            raise ValueError(f"Coverage pinout group needs a positive channel count: {group['id']}")
         expected.extend([group["id"]] * group["channel_count"])
     if [channel["group"] for channel in plan["channels"]] != expected:
         raise ValueError("Coverage group membership differs from the existing logical-group target")
-    cases = {case["id"]: case for case in plan["cases"]}
-    if len(cases) != len(plan["cases"]):
-        raise ValueError("Duplicate coverage case identity")
+    cases = unique_index(plan["cases"], "id", "coverage case")
+    unique_index(plan["scenarios"], "id", "coverage scenario")
     report = copy.deepcopy(plan)
     report["model_identity"] = model["identity"]
     report["model_parameters"] = model["parameters"]
@@ -108,6 +132,10 @@ def build_report(plan, model, pinout, boards, equipment, registry):
             raise ValueError("Channel baseline names an unselected model profile")
         channel["candidate_capabilities"] = sorted({capability for identifier in channel["case_ids"] for capability in cases[identifier]["capability_ids"]})
     for case in report["cases"]:
+        for field in ("capability_ids", "candidate_channels", "equipment_ids", "board_ids"):
+            string_references(case[field], f"case {case['id']} {field}")
+        if type(case["channels_per_instance"]) is not int or case["channels_per_instance"] < 0:
+            raise ValueError(f"Coverage case needs a nonnegative resource count: {case['id']}")
         if not set(case["capability_ids"]) <= capability_ids:
             raise ValueError(f"Unknown shared capability in {case['id']}")
         if not set(case["candidate_channels"]) <= set(channel_ids):
@@ -134,6 +162,8 @@ def build_report(plan, model, pinout, boards, equipment, registry):
                 case["board_contact_evidence"].append(dict(board_id=record["id"], endpoint=f"{connector['id']}.{number}", **pins[number]))
         case["comparison_results"] = []
         for check in case["numeric_checks"]:
+            if check["equipment"] not in case["equipment_ids"]:
+                raise ValueError(f"Numeric evidence belongs to unrelated equipment in {case['id']}")
             record = equipment_records[check["equipment"]]
             parameters = [(requirement["role"], parameter) for requirement in record["requirements"] for parameter in requirement["parameters"] if parameter["name"] == check["parameter"]]
             if not parameters:

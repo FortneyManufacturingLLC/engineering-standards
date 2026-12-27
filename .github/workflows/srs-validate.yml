@@ -47,7 +47,10 @@ jobs:
           python-version: ${{ inputs.python-version }}
 
       - name: Validate SRS
+        env:
+          SRS_PROFILE: ${{ inputs.profile }}
+          SRS_PATH: ${{ inputs.srs-path }}
         run: |
           python3 .engineering-standards/scripts/validate_srs.py \
-            --profile "${{ inputs.profile }}" \
-            "${{ inputs.srs-path }}"
+            --profile "$SRS_PROFILE" \
+            "$SRS_PATH"

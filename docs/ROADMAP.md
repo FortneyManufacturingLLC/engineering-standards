@@ -7,7 +7,7 @@ owner: Systems Engineering & Documentation
 authors:
   - Jon Fortney
 created: 2026-12-24
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 review_cycle: Quarterly
 license: CC-BY-SA-4.0
 notes: Working checklist for maturing the standards, SRS/ADR practice and tooling.
@@ -19,8 +19,9 @@ This is the working checklist for the standards repo and its adoption. Decisions
 are recorded in [`decisions/`](../decisions/README.md); every rule/template change must be
 classified in [`ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](ALIGNMENT-WITH-AGOPENGPS-NEXUS.md).
 
-> **Current focus:** `v0.2.0` is tagged; the CM5-AIO-V1 compact pilot is green; upstream
-> AgOpenGPS-Nexus cleanup is parked by request.
+The current work matures the shared family/model, evidence and coverage workflow through
+the private AgOpenNexus UFC consumer and a public synthetic consumer. `v0.2.0` remains the
+latest tagged baseline. Upstream AgOpenGPS-Nexus cleanup remains parked by request.
 
 ## v0.2 — Aligned and published
 
@@ -62,6 +63,11 @@ classified in [`ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](ALIGNMENT-WITH-AGOPENGPS-NEX
       (`standards/pinout/README.md`, `scripts/render_pinout.py`, `examples/pinout/`).
 - [x] CM5-AIO-V1 built with generated reports + companion docs (health, manifest, evidence,
       index, impact, interfaces, hazards).
+- [x] Shared family/model resolver, subject-scoped evidence, parameter contracts and
+      source-locked coverage engine extracted upstream with a separate synthetic consumer.
+- [x] UFC adoption uses an exact shared commit and preserves project-owned requirements,
+      datasets and evidence. Regression checks cover malformed evidence, numeric bounds,
+      parameter provenance, duplicate sources and unrelated coverage evidence.
 - [ ] Validator hardening after pilots: ADR supersession/cross-link checks, index/catalog
       consistency, optional job summary/report artifact.
 - [ ] Decide if compact profile should gain inline traceability table requirement.
@@ -70,6 +76,8 @@ classified in [`ALIGNMENT-WITH-AGOPENGPS-NEXUS.md`](ALIGNMENT-WITH-AGOPENGPS-NEX
 - [ ] Per-repo branch protection/CODEOWNERS for SRS/ADR paths; require SRS validation.
 - [ ] Release notes/release gate link to requirement IDs, open MUST failures/waivers and
       ADRs.
+- [ ] Extend machine coverage for transport throughput/latency, device-instance mode
+      exclusivity and aggregate electrical/resource budgets using reviewed contracts.
 - [ ] Decide canonical vs archived status for older AgOpenNexus/AgOpenNext SRS copies.
 
 ## Review cadence

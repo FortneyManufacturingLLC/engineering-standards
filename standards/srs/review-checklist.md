@@ -1,13 +1,13 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: SRS Review Checklist
-version: 0.2.0
+version: 0.2.1
 status: draft
 owner: Systems Engineering & Documentation
 authors:
   - Jon Fortney
 created: 2026-12-24
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 review_cycle: Quarterly
 license: CC-BY-SA-4.0
 notes: Minimum human review pass for SRS sections, options and ADRs (aligned to the AgOpenGPS-Nexus templates).
@@ -85,6 +85,12 @@ the upstream template's content expectations.
       to the artifact.
 - [ ] Requirements affected by a decision link to the relevant ADR(s).
 - [ ] Waivers name the requirement/decision, reason and approver.
+- [ ] Family/model evidence identifies the exact PCB, assembly and variant, with current
+      context, requirement and artifact hashes. Procedure, conditions, reviewer and any
+      waiver rationale contain meaningful text.
+- [ ] Shared parameter sources remain in model parameter provenance. Constraints use finite
+      quantities and ordered ranges. Selected capabilities have their own applicable
+      requirements and satisfy their dependency obligations.
 
 ## Options and decisions
 
@@ -111,6 +117,14 @@ the upstream template's content expectations.
       triggers, alternate functions, interrupts) are validated, not just GPIO count.
 - [ ] Inputs/outputs have explicit voltage/current limits, mode exclusivity, protection and
       unpowered/backfeed behaviour.
+- [ ] Equipment variants retain separate power, command and return roles, plus nominal,
+      minimum, maximum, startup/stall, duty and environmental conditions. Minimum or typical
+      data leaves any unsupported worst-case demand open.
+- [ ] Transport alternatives identify framing/overhead, available messages, configured data
+      rates, latency/jitter and device response. Device-instance exclusivity and shared
+      peripheral/concurrency budgets are reviewed alongside pin allocation.
+- [ ] Coverage cases cite their selected equipment and source contacts. Numeric target
+      comparisons retain pending circuit implementation and qualification work.
 - [ ] Safety protections independent of firmware, reset/boot safe state, watchdog/shutdown,
       timeout/recovery and common-cause analysis are covered where applicable.
 - [ ] Baseline audit classifies existing functions Preserve/Replace/Remove/Evaluate before
@@ -134,4 +148,5 @@ the upstream template's content expectations.
 
 | Date | Summary | Author | PR / Issue |
 |---|---|---|---|
+| 2026-12-26 | Added family evidence, parameter provenance, source-bound coverage and transport-profile review checks. | Codex for Fortney Manufacturing | |
 | 2026-12-24 | Updated checklist to mirror the upstream AgOpenGPS-Nexus section/option/ADR templates and inline change-log conventions. | Jon Fortney | |

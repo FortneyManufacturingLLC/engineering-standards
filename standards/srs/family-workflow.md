@@ -14,7 +14,17 @@ The inventory declares document/model scope, decisions, options, board manifests
 
 Parameters retain kind, units, source requirements, conditions and target/unresolved/validated status. Null values remain unresolved. Validated parameters require verified source requirements. Complete pin allocation requires known contacts and full declared group membership. A physical contact belongs to at most one power-stage group.
 
+Shared constraint numbers must be finite, ranges ordered and scalar bounds numeric.
+The model parameter must retain every source requirement required by its shared contract.
+Additional model-specific source requirements may supplement those sources. Each selected
+capability needs applicable requirements in its own specification, alongside its dependency
+requirements.
+
 Evidence retains subject, context hash, requirement hash, artifact/hash, procedure, conditions and reviewer. Stale identities and artifacts fail validation. Reviewed SHOULD waivers retain rationale. Evidence stays scoped to the exact model, PCB revision and assembly. Versioned blocks lock released contracts, populations and source artifacts while retaining model integration obligations.
+
+Completed evidence records require nonblank text for procedure, conditions and reviewer.
+Waiver rationale uses the same rule. Reviewers inspect the linked result, its acceptance
+threshold and the recorded conditions before accepting a verified claim.
 
 Text artifact hashes normalize CRLF to LF for supported text formats. Binary hashes use exact bytes. Hashes identify content. Qualification requires the engineering procedure, conditions and reviewed result.
 
@@ -34,6 +44,35 @@ Optional baseline configuration checks preservation of canonical requirement sem
 The coverage plan declares `model_path`, `pinout_path`, `output_prefix`, catalog locks, channel proposals, cases and scenarios. Optional `presentation` supplies title, project and support attribution. Catalogs use exact Git commits and data-file SHA-256 values. The reader checks committed blobs and rejects drift. The current hardware schema names the logical envelope `field_channel_count`.
 
 Coverage checks known source records/contacts/capabilities, complete resource groups and exclusive channel use. Explicit current/voltage comparisons support A/mA and V/mV conversions. Quantities retain source conditions and nominal/minimum/maximum/startup/stall/unknown semantics. Conditional permanent-power demand stays separate from command-lead current. Candidate coverage and values within proposed targets retain electrical, timing, aggregate-load and qualification obligations.
+
+Catalog record and scenario identities are unique. Each numeric check names equipment
+included in its case. A minimum demand below the model limit leaves upper demand unresolved.
+A minimum demand above that limit establishes a numeric gap. Nonfinite values, booleans,
+empty numeric lists and malformed comparison ranges fail validation.
+Dedicated transport or power-path cases may consume zero logical field channels. Their
+companion resources still require allocation and engineering review.
+
+## Electrical and transport coverage review
+
+Record the exact equipment variant, operating profile, supply and signal roles, return path,
+source revision and unresolved quantities. Preserve continuous, startup, stall, duty and
+temperature conditions when comparing driver capacity. Aggregate supply, return, connector
+and thermal budgets need separate analysis for each simultaneous-use scenario.
+
+For each transport alternative, record the physical layer, framing, baud or bit rate,
+payload or messages per update, configured output rate, latency/jitter requirement and
+device response time. Include protocol overhead and other traffic in the capacity analysis.
+A serial baud rate and a sensor's measurement update rate describe different quantities.
+Identify which messages, precision or timing features each transport actually exposes.
+
+Record mutually exclusive profiles on the same device and shared UART, I2C, timer, ADC,
+DMA or driver resources. State whether alternatives describe one configurable device or
+independent simultaneously connected instances. The current coverage engine checks logical
+channel allocation and explicit voltage/current quantities. Transport budgets, device-instance
+exclusivity and aggregate electrical behavior require linked contract analysis and review.
+
+Use the [hardware addendum](hardware-addendum.md) and [review checklist](review-checklist.md)
+for engineering acceptance alongside the machine-checkable subset.
 
 ## Upstream-first improvements
 
