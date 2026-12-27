@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "model": "demo-controller",
+  "model_path": "docs/SRS/models/demo/board.json",
+  "pinout_path": "docs/SRS/models/demo/pinout.json",
+  "output_prefix": "docs/study/demo-coverage",
+  "presentation": {
+    "title": "Synthetic fixture coverage",
+    "project": "Engineering Standards demonstration",
+    "support": "Synthetic demonstration"
+  },
+  "status": "candidate-allocation-study",
+  "catalogs": {},
+  "channel_basis": "Four invented logical resources. Physical allocation remains open.",
+  "allocation_notes": [
+    "All values are synthetic. Hardware qualification is pending."
+  ],
+  "channels": [
+    {
+      "id": "IO1",
+      "group": "BANK-A",
+      "physical_connector": null,
+      "physical_contact": null,
+      "baseline_profiles": [
+        "BASE"
+      ],
+      "case_ids": [
+        "load"
+      ]
+    },
+    {
+      "id": "IO2",
+      "group": "BANK-A",
+      "physical_connector": null,
+      "physical_contact": null,
+      "baseline_profiles": [
+        "BASE"
+      ],
+      "case_ids": [
+        "load"
+      ]
+    },
+    {
+      "id": "IO3",
+      "group": "BANK-B",
+      "physical_connector": null,
+      "physical_contact": null,
+      "baseline_profiles": [
+        "BASE"
+      ],
+      "case_ids": [
+        "load"
+      ]
+    },
+    {
+      "id": "IO4",
+      "group": "BANK-B",
+      "physical_connector": null,
+      "physical_contact": null,
+      "baseline_profiles": [
+        "BASE"
+      ],
+      "case_ids": [
+        "load"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "load",
+      "label": "Synthetic load current",
+      "application": "demonstration",
+      "equipment_ids": [
+        "SYNTHETIC-LOAD"
+      ],
+      "board_ids": [
+        "synthetic-board"
+      ],
+      "capability_ids": [
+        "DO-HIGH-SIDE"
+      ],
+      "candidate_channels": [
+        "IO1",
+        "IO2",
+        "IO3",
+        "IO4"
+      ],
+      "channels_per_instance": 1,
+      "companion_resources": [
+        "Select the source/return implementation and qualification procedure."
+      ],
+      "numeric_checks": [
+        {
+          "equipment": "SYNTHETIC-LOAD",
+          "parameter": "load_current",
+          "model_parameter": "drive_current",
+          "relation": "at-most",
+          "scope": "selected-role"
+        }
+      ],
+      "qualification": "candidate"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "one-load",
+      "label": "One synthetic load",
+      "allocations": [
+        {
+          "case_id": "load",
+          "channels": [
+            "IO1"
+          ]
+        }
+      ],
+      "notes": "Invented example."
+    }
+  ]
+}

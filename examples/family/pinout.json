@@ -1,0 +1,29 @@
+{
+  "schema": "engineering-model-pinout/v1",
+  "subject": {
+    "model": "demo-controller",
+    "pcb_revision": "synthetic-pcb",
+    "assembly_revision": "synthetic-assembly",
+    "assembly_variant": "demonstration"
+  },
+  "status": "unallocated",
+  "connectors": [
+    {
+      "id": "DEMO",
+      "contact_count": 4,
+      "pins": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "BANK-A",
+      "channel_count": 2,
+      "pins": []
+    },
+    {
+      "id": "BANK-B",
+      "channel_count": 2,
+      "pins": []
+    }
+  ]
+}

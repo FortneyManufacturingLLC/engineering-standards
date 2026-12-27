@@ -1,0 +1,10 @@
+{
+  "schema": "engineering-evidence/v1",
+  "subject": {
+    "model": "replace-model",
+    "pcb_revision": "TBD",
+    "assembly_revision": "TBD",
+    "assembly_variant": "TBD"
+  },
+  "records": []
+}

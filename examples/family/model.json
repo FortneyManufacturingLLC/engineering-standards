@@ -1,0 +1,49 @@
+{
+  "schema": "engineering-board/v1",
+  "id": "demo-controller",
+  "identity": {
+    "model": "demo-controller",
+    "pcb_revision": "synthetic-pcb",
+    "assembly_revision": "synthetic-assembly",
+    "assembly_variant": "demonstration"
+  },
+  "capabilities": [
+    {
+      "id": "BASE",
+      "document": "docs/SRS/shared/capability.md",
+      "specification_sha256": "FILLED_BY_DEMO",
+      "selected": true,
+      "depends_on": [],
+      "parameters": [
+        "field_channel_count",
+        "drive_current"
+      ],
+      "excluded_requirements": []
+    }
+  ],
+  "parameters": {
+    "field_channel_count": {
+      "value": 4,
+      "unit": "channels",
+      "kind": "integer",
+      "status": "target",
+      "requirements": [
+        "R-DEMO-001"
+      ],
+      "conditions": "Invented demonstration value, hardware qualification pending."
+    },
+    "drive_current": {
+      "value": 0.8,
+      "unit": "A",
+      "kind": "number",
+      "status": "target",
+      "requirements": [
+        "R-DEMO-001"
+      ],
+      "conditions": "Invented demonstration value, hardware qualification pending."
+    }
+  },
+  "blocks": [],
+  "pinout": "docs/SRS/models/demo/pinout.json",
+  "evidence": "docs/SRS/models/demo/evidence.json"
+}

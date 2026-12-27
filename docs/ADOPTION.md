@@ -15,6 +15,10 @@ notes: How a project repository adopts the AgOpenGPS-Nexus-based SRS standard, t
 
 # Adopting the Engineering Standards
 
+Hardware families can adopt the [family/model and coverage workflow](../standards/srs/family-workflow.md).
+Keep the reusable implementation upstream and pin its exact tested commit in each consumer.
+Requirements, model data, evidence and project-specific presentation stay in the consumer.
+
 This guide is for rolling the AgOpenGPS-Nexus-based SRS standard and contributor facts into
 a project repository. Adopt deliberately: a project may start compact and graduate later,
 and an existing SRS does not need to pass the validator on day one.
