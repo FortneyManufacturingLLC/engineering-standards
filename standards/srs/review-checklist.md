@@ -67,6 +67,10 @@ the upstream template's content expectations.
       where relevant the stress case (not just nominal).
 - [ ] Weak words ("fast", "robust", "adequate", "appropriate", "etc.") are replaced with
       measurable criteria or explicitly defined terms.
+- [ ] Wording cleanup preserves obligation strength, polarity, scope, quantities and open
+      engineering questions. Remaining warnings have a disposition and rationale. Required
+      positive and negative clauses share an obligation level. Optional features may retain
+      mandatory safety or interface constraints.
 - [ ] Implementation choices are not smuggled into requirements unless they are genuine
       constraints/interfaces; options are captured separately.
 - [ ] Each requirement has a source/rationale and a verification method with a concrete
@@ -148,5 +152,6 @@ the upstream template's content expectations.
 
 | Date | Summary | Author | PR / Issue |
 |---|---|---|---|
+| 2026-12-26 | Added intent-preserving wording review and justified-warning disposition guidance. | Codex for Fortney Manufacturing | |
 | 2026-12-26 | Added family evidence, parameter provenance, source-bound coverage and transport-profile review checks. | Codex for Fortney Manufacturing | |
 | 2026-12-24 | Updated checklist to mirror the upstream AgOpenGPS-Nexus section/option/ADR templates and inline change-log conventions. | Jon Fortney | |

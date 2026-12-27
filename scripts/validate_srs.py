@@ -444,12 +444,13 @@ class Validator:
                 for modal in re.finditer(
                     r"\b(MUST\s+NOT|SHALL\s+NOT|SHOULD\s+NOT|MUST|SHALL|SHOULD|MAY)\b",
                     summary,
+                    re.IGNORECASE,
                 ):
                     word = re.sub(r"\s+", " ", modal.group(1).upper())
                     if word in ("MUST NOT", "SHALL NOT"):
-                        modal_types.add("MUST NOT")
+                        modal_types.add("MUST")
                     elif word == "SHOULD NOT":
-                        modal_types.add("SHOULD NOT")
+                        modal_types.add("SHOULD")
                     elif word in ("MUST", "SHALL"):
                         modal_types.add("MUST")
                     elif word == "SHOULD":
