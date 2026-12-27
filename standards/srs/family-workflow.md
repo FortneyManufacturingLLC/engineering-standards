@@ -41,6 +41,24 @@ The family default inventory is `docs/SRS/inventory.json`. `--inventory` selects
 
 Optional baseline configuration checks preservation of canonical requirement semantics. Project-specific hooks, historical baseline data and report labels stay in the consumer. The original copied section/option/ADR templates retain their existing provenance manifest.
 
+### Reviewed wording changes
+
+When an owner authorizes editorial clarification, retain the historical migration baseline
+and supply `editorial_changes_path` in consumer configuration. The optional journal uses
+`engineering-requirement-editorials/v1`, the exact `baseline_commit` and a `changes` list.
+Each change records its `id`, complete original semantic `before` row, `after_summary`,
+`reason` and `reviewer`. The original row must match the historical baseline hash.
+
+Only the summary may change through this path. IDs, priorities, categories, source and
+verification fields retain their baseline values. Duplicate, stale, unattributed and
+unrecorded changes fail validation. Crosswalk and impact reports identify applied edits.
+Preserve unresolved design questions and review intent explicitly. Substantive requirement
+changes follow the project's requirement-change process.
+
+Editing a specification still changes its content hash. Refresh selected specification and
+parameter-contract locks after review. Existing evidence must pass the updated context,
+requirement and artifact checks before any verified claim is reused.
+
 The coverage plan declares `model_path`, `pinout_path`, `output_prefix`, catalog locks, channel proposals, cases and scenarios. Optional `presentation` supplies title, project and support attribution. Catalogs use exact Git commits and data-file SHA-256 values. The reader checks committed blobs and rejects drift. The current hardware schema names the logical envelope `field_channel_count`.
 
 Coverage checks known source records/contacts/capabilities, complete resource groups and exclusive channel use. Explicit current/voltage comparisons support A/mA and V/mV conversions. Quantities retain source conditions and nominal/minimum/maximum/startup/stall/unknown semantics. Conditional permanent-power demand stays separate from command-lead current. Candidate coverage and values within proposed targets retain electrical, timing, aggregate-load and qualification obligations.

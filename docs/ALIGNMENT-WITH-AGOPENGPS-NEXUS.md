@@ -194,7 +194,14 @@ under their own terms. See [`PROVENANCE.md`](PROVENANCE.md) and the repo-level l
 
 ## Change Log
 
+The family workflow's optional editorial journal is an org extension for owner-authorized
+summary clarification against a historical baseline. It preserves the original semantic
+hash and rejects changes to priority, source, category or verification through that path.
+Modal wording checks compare obligation levels across both positive and negative clauses
+and recognize lowercase modal words. Human review retains unresolved design decisions.
+
 | Date | Summary | Author | PR / Issue |
 |---|---|---|---|
+| 2026-12-26 | Recorded summary-only editorial provenance and obligation-level warning correction. | Codex for Fortney Manufacturing | |
 | 2026-12-26 | Classified the family/model extension, evidence and coverage hardening, transport review and source-driven report guidance. Verbatim upstream templates retain their pinned bytes. | Codex for Fortney Manufacturing | |
 | 2026-12-24 | Initial alignment audit against AgOpenGPS-Nexus commit 4ff3d542: source mapping, org extensions, resolved first-draft deviations, upstream inconsistencies and drift snapshot. | Jon Fortney | |
