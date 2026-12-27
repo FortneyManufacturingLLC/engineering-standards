@@ -16,6 +16,10 @@ source mapping and every deliberate extension/deviation.
 
 ## Start here
 
+The [family/model workflow](standards/srs/family-workflow.md) provides shared inventory,
+parameter, allocation, subject-scoped evidence and source-locked coverage tooling.
+Run the [synthetic consumer](examples/family/README.md) to exercise the complete workflow.
+
 | I want to… | Read |
 |---|---|
 | Understand what an SRS is and how it works | [`standards/srs/README.md`](standards/srs/README.md) |

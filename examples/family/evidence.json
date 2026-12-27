@@ -1,0 +1,10 @@
+{
+  "schema": "engineering-evidence/v1",
+  "subject": {
+    "model": "demo-controller",
+    "pcb_revision": "synthetic-pcb",
+    "assembly_revision": "synthetic-assembly",
+    "assembly_variant": "demonstration"
+  },
+  "records": []
+}

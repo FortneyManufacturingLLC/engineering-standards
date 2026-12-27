@@ -1,0 +1,9 @@
+{
+  "capabilities": [
+    {
+      "id": "DO-HIGH-SIDE",
+      "label": "Switched source output",
+      "category": "output"
+    }
+  ]
+}

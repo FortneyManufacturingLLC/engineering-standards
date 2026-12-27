@@ -1,0 +1,38 @@
+{
+  "records": [
+    {
+      "id": "SYNTHETIC-LOAD",
+      "title": "Synthetic load",
+      "variant": "Invented fixture",
+      "requirements": [
+        {
+          "capability": "DO-HIGH-SIDE",
+          "role": "synthetic load power",
+          "parameters": [
+            {
+              "name": "load_current",
+              "value": 1.2,
+              "unit": "A",
+              "kind": "synthetic_operating",
+              "conditions": "Invented fixture quantity.",
+              "source_ids": [
+                "EXAMPLE"
+              ]
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "id": "EXAMPLE",
+          "url": "https://example.invalid/synthetic-load",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "locator": "Invented fixture"
+        }
+      ],
+      "unknowns": [
+        "Physical hardware qualification is pending."
+      ]
+    }
+  ]
+}

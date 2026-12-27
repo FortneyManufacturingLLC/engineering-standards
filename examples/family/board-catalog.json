@@ -1,0 +1,14 @@
+{
+  "records": [
+    {
+      "id": "synthetic-board",
+      "title": "Synthetic source board",
+      "scope": "Invented source observations",
+      "sources": {
+        "example": {
+          "url": "https://example.invalid/synthetic-source"
+        }
+      }
+    }
+  ]
+}

@@ -85,6 +85,11 @@ re-invented. All source material is first-party Fortney/AgOpenNexus work unless 
 
 ## What this repo changes or adds
 
+The reusable family/model resolver, subject-scoped evidence checks and catalog-locked
+coverage engine were extracted from first-party UFC development. Shared tests and the
+four-channel consumer example use invented fixtures. UFC requirements, model selections,
+catalog datasets, evidence artifacts and project presentation remain consumer-owned.
+
 - One canonical org entry point instead of templates scattered across branches/repos.
 - Upstream-aligned templates and rules (03–05 verbatim; 00–02 structural adaptations).
 - Two explicit profiles: compact single-file SRS (org extension) and full SRS workspace

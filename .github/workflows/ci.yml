@@ -20,7 +20,13 @@ jobs:
           python-version: "3.12"
 
       - name: Compile validator and report generator
-        run: python3 -m py_compile scripts/validate_srs.py scripts/srs_report.py scripts/render_pinout.py
+        run: python3 -m py_compile scripts/validate_srs.py scripts/srs_report.py scripts/render_pinout.py scripts/family_model.py scripts/family_srs.py scripts/coverage_report.py scripts/demo_family.py
+
+      - name: Check family model and coverage regressions
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+
+      - name: Exercise the synthetic family consumer
+        run: python3 scripts/demo_family.py --output "$RUNNER_TEMP/family-demo"
 
       - name: Check upstream template hashes
         run: python3 scripts/check_upstream_templates.py

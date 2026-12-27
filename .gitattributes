@@ -1,0 +1,4 @@
+# Preserve the exact upstream bytes used by the template provenance manifest.
+templates/srs/03_SRS_Section_Template.md text eol=lf
+templates/srs/04_Option_Template.md text eol=lf
+templates/srs/05_ADR_Template.md text eol=lf

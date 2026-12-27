@@ -1,0 +1,14 @@
+{
+  "schema": "engineering-srs-inventory/v1",
+  "documents": [
+    {
+      "path": "docs/SRS/shared/capability.md",
+      "scope": "shared"
+    }
+  ],
+  "artifacts": [],
+  "boards": [
+    "docs/SRS/models/demo/board.json"
+  ],
+  "previews": []
+}

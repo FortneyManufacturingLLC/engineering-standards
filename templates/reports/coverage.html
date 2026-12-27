@@ -1,0 +1,445 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Candidate pin-capability coverage</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #1c303a;
+      background: #f3f5f5;
+      font:
+        15px/1.5 "Segoe UI",
+        Arial,
+        sans-serif;
+    }
+    header {
+      background: #133b40;
+      color: white;
+      padding: 26px clamp(18px, 4vw, 54px);
+    }
+    h1 {
+      font-size: 28px;
+      margin: 0;
+    }
+    header p {
+      max-width: 1100px;
+    }
+    main {
+      max-width: 1600px;
+      margin: auto;
+      padding: 24px;
+    }
+    h2 {
+      font-size: 22px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: end;
+    }
+    .controls label {
+      flex: 1 1 230px;
+      min-width: 0;
+    }
+    select,
+    input {
+      font: inherit;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #9aadb3;
+      border-radius: 4px;
+      background: white;
+    }
+    .notice {
+      background: #fff4d9;
+      padding: 14px 18px;
+      border-left: 3px solid #b48225;
+    }
+    .table-wrap {
+      overflow: auto;
+      background: white;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 1050px;
+    }
+    td,
+    th {
+      text-align: left;
+      vertical-align: top;
+      padding: 12px;
+      border-bottom: 1px solid #dce4e5;
+    }
+    th {
+      font-size: 13px;
+      background: #e5eeef;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      color: #126c78;
+      background: white;
+      border: 1px solid #9aadb3;
+      border-radius: 4px;
+      padding: 6px 10px;
+    }
+    button:hover {
+      background: #dcebe8;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #b48225;
+      outline-offset: 2px;
+    }
+    code,
+    .meta,
+    p,
+    li {
+      overflow-wrap: anywhere;
+    }
+    .meta {
+      color: #536a70;
+    }
+    .target-gap {
+      color: #8c291d;
+      font-weight: 600;
+    }
+    .partial-target-envelope,
+    .conditional-target-gap {
+      color: #795607;
+      font-weight: 600;
+    }
+    .detail {
+      background: white;
+      padding: 20px;
+      margin-top: 22px;
+    }
+    details {
+      border: 1px solid #cbd7d9;
+      margin: 12px 0;
+      padding: 12px;
+    }
+    summary {
+      font-weight: 600;
+      cursor: pointer;
+    }
+    h3,
+    h4,
+    summary {
+      overflow-wrap: anywhere;
+    }
+    a {
+      color: #126c78;
+    }
+    footer {
+      padding: 24px;
+      color: #536a70;
+      text-align: center;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #count {
+      margin: 14px 0;
+    }
+    #evidence table {
+      min-width: 850px;
+    }
+    @media (max-width: 600px) {
+      main {
+        padding: 16px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      .detail {
+        padding: 14px;
+      }
+    }
+  </style>
+  <header>
+    <h1 id="coverage-title">Candidate pin-capability coverage</h1>
+    <p id="coverage-project"></p>
+    <p id="basis"></p>
+  </header>
+  <main>
+    <p class="notice">
+      Candidate engineering study. Numeric comparisons use proposed model
+      values. Hardware qualification, physical contacts, power domains and
+      concurrent-resource budgets remain open.
+    </p>
+    <div class="controls">
+      <label>Candidate scenario<select id="scenario"></select></label
+      ><label
+        >Capability<select id="capability">
+          <option value="">All candidate capabilities</option>
+        </select></label
+      ><label
+        >Search channels and roles<input
+          id="search"
+          type="search"
+          placeholder="WAS, section, pulse, IO-Link…"
+      /></label>
+    </div>
+    <p id="scenario-note" class="meta"></p>
+    <p id="count" role="status"></p>
+    <div class="table-wrap">
+      <table id="matrix">
+        <thead>
+          <tr>
+            <th>Logical channel</th>
+            <th>Group</th>
+            <th>Scenario role</th>
+            <th>Baseline targets</th>
+            <th>Candidate capabilities</th>
+            <th>Numeric evidence flags</th>
+            <th>Physical contact</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <section class="detail">
+      <h2>Coverage case evidence</h2>
+      <label
+        >Equipment or dedicated interface case<select id="case"></select
+      ></label>
+      <div id="evidence"></div>
+    </section>
+    <section class="detail">
+      <h2>Allocation review</h2>
+      <ul id="notes"></ul>
+      <h2>Exact catalog sources</h2>
+      <div id="sources"></div>
+    </section>
+  </main>
+  <footer id="coverage-support">Engineering Standards</footer>
+  <script id="coverage-data" type="application/json">__COVERAGE_DATA__</script>
+  <script>
+    const data = JSON.parse(
+      document.getElementById("coverage-data").textContent,
+    );
+    const cases = new Map(data.cases.map((item) => [item.id, item]));
+      const presentation = data.presentation || {};
+      document.getElementById("coverage-title").textContent = presentation.title || "Candidate pin-capability coverage";
+      document.getElementById("coverage-project").textContent = presentation.project || data.model;
+      document.getElementById("coverage-support").textContent = presentation.support || "Engineering Standards";
+      document.title = (presentation.title || "Candidate pin-capability coverage") + (presentation.project ? " · " + presentation.project : "");
+
+    const scenario = document.getElementById("scenario"),
+      capability = document.getElementById("capability"),
+      search = document.getElementById("search"),
+      casePicker = document.getElementById("case");
+    function node(tag, text, className) {
+      const element = document.createElement(tag);
+      if (text !== undefined) element.textContent = text;
+      if (className) element.className = className;
+      return element;
+    }
+    function details(label) {
+      const element = node("details");
+      element.append(node("summary", label));
+      return element;
+    }
+    function value(parameter) {
+      return `${JSON.stringify(parameter.value)} ${parameter.unit} · ${parameter.kind || parameter.status}`;
+    }
+    function showEvidence() {
+      const item = cases.get(casePicker.value),
+        target = document.getElementById("evidence");
+      target.replaceChildren();
+      target.append(
+        node("h3", item.label),
+        node(
+          "p",
+          `${item.application} · ${item.qualification} · ${item.numeric_status}`,
+          item.numeric_status,
+        ),
+      );
+      const companions = node("ul");
+      for (const text of item.companion_resources)
+        companions.append(node("li", text));
+      target.append(companions);
+      for (const check of item.comparison_results) {
+        const section = details(
+          `${check.equipment_id} · ${check.source_parameter.name} · ${check.status}`,
+        );
+        section.append(
+          node("p", `Comparison scope · ${check.scope}`),
+          node(
+            "p",
+            `${value(check.source_parameter)} → ${check.model_parameter_name} ${value(check.model_parameter)}`,
+          ),
+          node("p", check.source_parameter.conditions),
+          node("p", check.reason, "meta"),
+        );
+        target.append(section);
+      }
+      for (const equipment of item.equipment_evidence) {
+        const section = details(`${equipment.id} · ${equipment.title}`);
+        section.append(node("p", equipment.variant));
+        for (const requirement of equipment.requirements) {
+          section.append(
+            node("h4", `${requirement.capability} · ${requirement.role}`),
+          );
+          for (const parameter of requirement.parameters)
+            section.append(
+              node(
+                "p",
+                `${parameter.name} · ${value(parameter)}. ${parameter.conditions}`,
+              ),
+            );
+        }
+        for (const source of equipment.sources) {
+          const link = node("a", source.locator || source.id);
+          link.href = source.url;
+          section.append(link, node("p", `SHA-256 ${source.sha256}`, "meta"));
+        }
+        const unknown = node("ul");
+        for (const text of equipment.unknowns) unknown.append(node("li", text));
+        section.append(unknown);
+        target.append(section);
+      }
+      for (const board of item.board_evidence) {
+        const section = details(board.title);
+        section.append(node("p", board.scope));
+        const link = node("a", "Exact indexed board observation");
+        link.href = `https://github.com/${data.catalogs.boards.repository}/blob/${data.catalogs.boards.commit}/data/boards.json`;
+        section.append(link);
+        target.append(section);
+      }
+      const contacts = details(
+        `Source connector contacts · ${item.board_contact_evidence.length}`,
+      );
+      for (const contact of item.board_contact_evidence) {
+        contacts.append(
+          node(
+            "h4",
+            `${contact.board_id} · ${contact.endpoint} · ${contact.label}`,
+          ),
+          node(
+            "p",
+            `${contact.capabilities.join(", ")} · ${contact.direction}`,
+          ),
+          node("p", contact.fact),
+        );
+        for (const parameter of contact.parameters)
+          contacts.append(
+            node(
+              "p",
+              `${parameter.name} · ${value(parameter)}. ${parameter.conditions}`,
+            ),
+          );
+      }
+      target.append(contacts);
+    }
+    function render() {
+      const selected = data.scenarios.find(
+          (item) => item.id === scenario.value,
+        ),
+        allocation = new Map();
+      for (const item of selected.allocations)
+        for (const channel of item.channels)
+          allocation.set(channel, cases.get(item.case_id));
+      document.getElementById("scenario-note").textContent = selected.notes;
+      const body = document.querySelector("#matrix tbody");
+      body.replaceChildren();
+      let count = 0;
+      for (const channel of data.channels) {
+        const labels = channel.case_ids
+          .map((id) => cases.get(id).label)
+          .join(" ");
+        if (
+          capability.value &&
+          !channel.candidate_capabilities.includes(capability.value)
+        )
+          continue;
+        if (
+          search.value &&
+          !`${channel.id} ${channel.group} ${labels} ${channel.candidate_capabilities.join(" ")}`
+            .toLowerCase()
+            .includes(search.value.toLowerCase())
+        )
+          continue;
+        const row = node("tr"),
+          cell = node("td"),
+          button = node("button", channel.id);
+        button.addEventListener("click", () => {
+          casePicker.value =
+            allocation.get(channel.id)?.id || channel.case_ids[0];
+          showEvidence();
+          document
+            .getElementById("evidence")
+            .scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        cell.append(button);
+        row.append(
+          cell,
+          node("td", channel.group),
+          node(
+            "td",
+            allocation.get(channel.id)?.label || "Unassigned in this scenario",
+          ),
+          node("td", channel.baseline_profiles.join(", ")),
+          node("td", channel.candidate_capabilities.join(", ")),
+        );
+        const flags = node("td");
+        for (const status of new Set(
+          channel.case_ids.map((id) => cases.get(id).numeric_status),
+        ))
+          flags.append(node("p", status, status));
+        row.append(flags, node("td", "TBD"));
+        body.append(row);
+        count++;
+      }
+      document.getElementById("count").textContent =
+        `${count} of ${data.channels.length} logical channels · ${data.cases.length} candidate cases · PCB revision ${data.model_identity.pcb_revision} · physical allocation ${data.model_pinout_status}`;
+    }
+    document.getElementById("basis").textContent = data.channel_basis;
+    for (const item of data.scenarios) {
+      const option = node("option", item.label);
+      option.value = item.id;
+      scenario.append(option);
+    }
+    for (const id of [
+      ...new Set(
+        data.channels.flatMap((channel) => channel.candidate_capabilities),
+      ),
+    ].sort()) {
+      const option = node("option", id);
+      option.value = id;
+      capability.append(option);
+    }
+    for (const item of data.cases) {
+      const option = node("option", `${item.label} · ${item.application}`);
+      option.value = item.id;
+      casePicker.append(option);
+    }
+    for (const text of data.allocation_notes)
+      document.getElementById("notes").append(node("li", text));
+    for (const source of Object.values(data.catalogs)) {
+      const paragraph = node("p"),
+        link = node("a", source.repository);
+      link.href = `https://github.com/${source.repository}/tree/${source.commit}`;
+      paragraph.append(link, node("span", ` · ${source.commit}`, "meta"));
+      document.getElementById("sources").append(paragraph);
+    }
+    scenario.addEventListener("change", render);
+    capability.addEventListener("change", render);
+    search.addEventListener("input", render);
+    casePicker.addEventListener("change", showEvidence);
+    render();
+    showEvidence();
+  </script>
+</html>
