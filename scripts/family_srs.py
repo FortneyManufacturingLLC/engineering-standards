@@ -5,6 +5,7 @@ import argparse
 from dataclasses import asdict
 import html
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -200,7 +201,9 @@ def build_outputs(root: Path, inventory: dict, reports=srs_report, validator_mod
         outputs[destination + "/conformance.md"] = model_markdown(model)
         outputs[destination + "/parameters.md"] = parameter_markdown(model)
         outputs[destination + "/pinout.html"] = model_preview(model)
-        outputs["docs/srs-evidence.md"] += f"- [{board['id']}](reports/boards/{board['id']}/conformance.md)\n"
+        conformance_path = project_path(root, destination + "/conformance.md")
+        evidence_link = Path(os.path.relpath(conformance_path, root / "docs")).as_posix()
+        outputs["docs/srs-evidence.md"] += f"- [{board['id']}]({evidence_link})\n"
     if any(document["scope"] not in model_ids | {"shared"} for document in inventory["documents"]):
         raise ValueError("Inventory contains an unknown model scope")
     return outputs, model_ids

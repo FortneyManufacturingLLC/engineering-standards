@@ -160,9 +160,24 @@ def validate_parameter_contract(root: Path, capability: dict, parameters: dict,
         parameter = parameters[name]
         if parameter["unit"] != constraint["unit"] or parameter["kind"] != constraint["kind"]:
             raise ValueError(f"Parameter unit/kind violates shared contract: {name}")
+        for bound in ("minimum", "maximum", "equals", "covers"):
+            if bound not in constraint:
+                continue
+            bound_values = constraint[bound] if isinstance(constraint[bound], list) else [constraint[bound]]
+            if not bound_values or any(type(item) not in (int, float) or not math.isfinite(item) for item in bound_values):
+                raise ValueError(f"Shared parameter constraint needs finite numeric values: {name}/{bound}")
+            if bound in ("minimum", "maximum") and isinstance(constraint[bound], list):
+                raise ValueError(f"Shared parameter constraint needs a scalar bound: {name}/{bound}")
+        if "minimum" in constraint and "maximum" in constraint and constraint["minimum"] > constraint["maximum"]:
+            raise ValueError(f"Shared parameter constraint bounds are reversed: {name}")
+        if "covers" in constraint and (not isinstance(constraint["covers"], list)
+                or len(constraint["covers"]) != 2 or constraint["covers"][0] > constraint["covers"][1]):
+            raise ValueError(f"Shared parameter coverage needs an ordered two-value range: {name}")
         sources = string_references(constraint.get("requirements", []), f"constraint {name} sources")
         if not sources or any(key not in requirements or requirements[key]["document"] != capability["document"] for key in sources):
             raise ValueError(f"Invalid shared parameter source requirements: {name}")
+        if not set(sources) <= set(parameter["requirements"]):
+            raise ValueError(f"Parameter omits shared contract source requirements: {name}")
         value = parameter["value"]
         if value is None:
             continue
@@ -251,14 +266,14 @@ def resolve_evidence(root: Path, evidence: dict, subject: dict, requirements: di
         if record.get("requirement_sha256") != requirement_digest(requirements[identity]):
             raise ValueError(f"Stale requirement evidence: {identity}")
         for field in ("procedure", "conditions", "reviewer"):
-            if not record.get(field):
+            if not isinstance(record.get(field), str) or not record[field].strip():
                 raise ValueError(f"Evidence needs {field}: {identity}")
         if file_digest(project_path(root, record["artifact"])) != record.get("artifact_sha256"):
             raise ValueError(f"Evidence artifact changed: {identity}")
         if status == "waived":
             if requirements[identity]["priority"] not in ("SHOULD", "SHOULD NOT"):
                 raise ValueError(f"Only SHOULD obligations support a waiver: {identity}")
-            if not record.get("waiver"):
+            if not isinstance(record.get("waiver"), str) or not record["waiver"].strip():
                 raise ValueError(f"Waiver needs a rationale: {identity}")
         result[identity] = record
     return result
@@ -370,6 +385,8 @@ def resolve_board(root: Path, board: dict, inventory: list[dict], definitions: l
                                     if row["document"] == capability["document"]]
         resolved["status"] = "not-selected"
         if capability["selected"]:
+            if not resolved["requirements"]:
+                raise ValueError(f"A selected capability needs its own applicable requirements: {capability['id']}")
             closure = dependency_closure(capability["id"])
             documents_in_closure = {capabilities[key]["document"] for key in closure}
             acceptance = [row for row in applicable.values() if row["document"] in documents_in_closure]

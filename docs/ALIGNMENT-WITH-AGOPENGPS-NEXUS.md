@@ -1,13 +1,13 @@
 ---
 # SPDX-License-Identifier: CC-BY-SA-4.0
 title: Alignment with AgOpenGPS-Nexus
-version: 0.1.0
+version: 0.1.1
 status: draft
 owner: Systems Engineering & Documentation
 authors:
   - Jon Fortney
 created: 2026-12-24
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 review_cycle: Quarterly
 license: CC-BY-SA-4.0
 notes: Source mapping, deliberate extensions/deviations, and drift audit against FortneyMFG/AgOpenGPS-Nexus.
@@ -82,6 +82,7 @@ translation.
 | **Agent playbook + Markdown style guide** | Safe agent commands/rules for SRS work and readability conventions for docs. | `templates/contributor/AGENT_PLAYBOOK.md`, `docs/MARKDOWN_STYLE.md` |
 | **Capability decomposition convention** | Splits functional SRS, hardware SRS, ADR, pin allocation and verification specification responsibilities; adds resource-requirements table guidance and capability section convention (Purpose, Functional/Performance/Resource requirements, Implementation Options, ADR scope, Open requirements). | `standards/srs/standard.md` §13–14, `templates/srs/compact/SRS.md` |
 | **Capability registry + pinout renderer** | Derives pinout SVG/HTML from capability registry + pin allocation manifest + SRS manifest/evidence; badges only appear when capability requirements are verified; badges link to SRS. | `standards/pinout/README.md`, `scripts/render_pinout.py`, `examples/pinout/` |
+| **Family/model evidence and coverage** | Org extension extracted from the hardware pilot. Shared algorithms validate parameter provenance, subject-scoped evidence and source-locked candidate coverage. Synthetic fixtures demonstrate reuse. Consumers retain hardware requirements, observations and decisions. Transport budgets and device-instance exclusivity retain explicit engineering review. | `standards/srs/family-workflow.md`, `scripts/family_model.py`, `scripts/family_srs.py`, `scripts/coverage_report.py`, `examples/family/` |
 | **Adoption / provenance docs** | Explains how to roll the standard into repos and preserves lineage/credit. | `docs/ADOPTION.md`, `docs/PROVENANCE.md` |
 
 ## 3. What changed from the first draft (v0.1) of this repo
@@ -195,4 +196,5 @@ under their own terms. See [`PROVENANCE.md`](PROVENANCE.md) and the repo-level l
 
 | Date | Summary | Author | PR / Issue |
 |---|---|---|---|
+| 2026-12-26 | Classified the family/model extension, evidence and coverage hardening, transport review and source-driven report guidance. Verbatim upstream templates retain their pinned bytes. | Codex for Fortney Manufacturing | |
 | 2026-12-24 | Initial alignment audit against AgOpenGPS-Nexus commit 4ff3d542: source mapping, org extensions, resolved first-draft deviations, upstream inconsistencies and drift snapshot. | Jon Fortney | |

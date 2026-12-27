@@ -10,6 +10,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -105,6 +106,42 @@ class ModelFixture(unittest.TestCase):
     def test_verified_fixture_resolves(self):
         self.add_evidence()
         self.assertEqual(self.capability(self.resolve())["status"], "verified")
+
+    def test_verified_evidence_requires_nonblank_text_metadata(self):
+        for field in ("procedure", "conditions", "reviewer"):
+            for value in (True, ["invalid"], {"invalid": "value"}, "  "):
+                with self.subTest(field=field, value=value):
+                    self.evidence["records"] = []
+                    self.add_evidence()[field] = value
+                    with self.assertRaisesRegex(ValueError, "Evidence needs"):
+                        self.resolve()
+
+    def test_waiver_requires_nonblank_text_rationale(self):
+        self.definitions[0]["priority"] = "SHOULD"
+        for value in (True, ["invalid"], "  "):
+            with self.subTest(value=value):
+                self.evidence["records"] = []
+                self.add_evidence(status="waived")["waiver"] = value
+                with self.assertRaisesRegex(ValueError, "Waiver needs"):
+                    self.resolve()
+
+    def test_dependency_cannot_verify_empty_child_specification(self):
+        self.add_capability("child", "R-CHILD-001", "MUST", depends_on=["base"])
+        self.definitions = self.definitions[:1]
+        self.add_evidence()
+        with self.assertRaisesRegex(ValueError, "own applicable requirements"):
+            self.resolve()
+
+    def test_custom_model_report_directory_keeps_evidence_link_valid(self):
+        self.write_json("board.json", self.board)
+        self.resolve()
+        reports = SimpleNamespace(build_manifest=lambda *args: {},
+            build_health=lambda *args: "", build_index=lambda *args: "")
+        inventory = {"documents": self.inventory, "boards": ["board.json"]}
+        with patch.object(family_srs, "load_definitions", return_value=([], self.definitions, [], [])):
+            outputs, _ = family_srs.build_outputs(self.root, inventory, reports,
+                config={"model_output_directory": "artifacts/models"})
+        self.assertIn("[fixture](../artifacts/models/fixture/conformance.md)", outputs["docs/srs-evidence.md"])
 
     def test_evidence_subject_mismatch_rejected(self):
         self.evidence["subject"] = {**self.subject, "assembly_variant": "other"}
@@ -360,6 +397,45 @@ class ModelFixture(unittest.TestCase):
     def test_fixed_parameter_contract_accepts_compatible_value(self):
         self.add_fixed_parameter_contract()
         self.resolve()
+
+    def test_shared_parameter_contract_rejects_invalid_numeric_constraints(self):
+        invalid = [("maximum", float("nan")), ("minimum", float("inf")),
+                   ("maximum", True), ("equals", [5, float("nan")]),
+                   ("minimum", [0]), ("covers", [0, float("inf")]),
+                   ("covers", [10, 0]), ("covers", [0]), ("covers", 5)]
+        for field, value in invalid:
+            with self.subTest(field=field, value=value):
+                contract = self.add_fixed_parameter_contract()
+                constraint = contract["parameters"]["voltage"]
+                constraint.pop("equals")
+                constraint[field] = value
+                path = self.write_json("constraints.json", contract)
+                self.board["capabilities"][0]["parameter_contract"]["sha256"] = model.file_digest(path)
+                with self.assertRaisesRegex(ValueError, "Shared parameter"):
+                    self.resolve()
+
+    def test_shared_parameter_contract_rejects_reversed_bounds_even_when_unresolved(self):
+        contract = self.add_fixed_parameter_contract()
+        contract["parameters"]["voltage"].update(minimum=10, maximum=0)
+        path = self.write_json("constraints.json", contract)
+        self.board["capabilities"][0]["parameter_contract"]["sha256"] = model.file_digest(path)
+        self.board["parameters"]["voltage"].update(value=None, status="unresolved")
+        with self.assertRaisesRegex(ValueError, "bounds are reversed"):
+            self.resolve()
+
+    def test_shared_parameter_sources_must_be_in_model_parameter_provenance(self):
+        self.add_fixed_parameter_contract()
+        self.add_optional_requirement()
+        self.board["parameters"]["voltage"].update(status="validated", requirements=["R-TEST-002"])
+        self.add_evidence()
+        self.add_evidence("R-TEST-002")
+        with self.assertRaisesRegex(ValueError, "omits shared contract source requirements"):
+            self.resolve()
+        self.board["parameters"]["voltage"]["requirements"].append("R-TEST-001")
+        self.evidence["records"] = []
+        self.add_evidence()
+        self.add_evidence("R-TEST-002")
+        self.assertEqual(self.capability(self.resolve())["status"], "verified")
 
     def test_fixed_parameter_contract_rejects_incompatible_value(self):
         self.add_fixed_parameter_contract()
