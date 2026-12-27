@@ -231,11 +231,11 @@
       document.getElementById("coverage-data").textContent,
     );
     const cases = new Map(data.cases.map((item) => [item.id, item]));
-      const presentation = data.presentation || {};
-      document.getElementById("coverage-title").textContent = presentation.title || "Candidate pin-capability coverage";
-      document.getElementById("coverage-project").textContent = presentation.project || data.model;
-      document.getElementById("coverage-support").textContent = presentation.support || "Engineering Standards";
-      document.title = (presentation.title || "Candidate pin-capability coverage") + (presentation.project ? " · " + presentation.project : "");
+    const presentation = data.presentation || {};
+    document.getElementById("coverage-title").textContent = presentation.title || "Candidate pin-capability coverage";
+    document.getElementById("coverage-project").textContent = presentation.project || data.model;
+    document.getElementById("coverage-support").textContent = presentation.support || "Engineering Standards";
+    document.title = (presentation.title || "Candidate pin-capability coverage") + (presentation.project ? " · " + presentation.project : "");
 
     const scenario = document.getElementById("scenario"),
       capability = document.getElementById("capability"),
@@ -259,6 +259,10 @@
       const item = cases.get(casePicker.value),
         target = document.getElementById("evidence");
       target.replaceChildren();
+      if (!item) {
+        target.append(node("p", "No coverage case selected."));
+        return;
+      }
       target.append(
         node("h3", item.label),
         node(
@@ -349,10 +353,10 @@
           (item) => item.id === scenario.value,
         ),
         allocation = new Map();
-      for (const item of selected.allocations)
+      for (const item of selected?.allocations || [])
         for (const channel of item.channels)
           allocation.set(channel, cases.get(item.case_id));
-      document.getElementById("scenario-note").textContent = selected.notes;
+      document.getElementById("scenario-note").textContent = selected?.notes || "No candidate scenario defined.";
       const body = document.querySelector("#matrix tbody");
       body.replaceChildren();
       let count = 0;
@@ -375,6 +379,7 @@
         const row = node("tr"),
           cell = node("td"),
           button = node("button", channel.id);
+        button.disabled = channel.case_ids.length === 0;
         button.addEventListener("click", () => {
           casePicker.value =
             allocation.get(channel.id)?.id || channel.case_ids[0];
@@ -426,6 +431,8 @@
       option.value = item.id;
       casePicker.append(option);
     }
+    scenario.disabled = data.scenarios.length === 0;
+    casePicker.disabled = data.cases.length === 0;
     for (const text of data.allocation_notes)
       document.getElementById("notes").append(node("li", text));
     for (const source of Object.values(data.catalogs)) {
