@@ -21,6 +21,7 @@ and contains the fields in the [synthetic template](../../templates/srs/family/o
 | conditions | Scope, assumptions and operating boundaries |
 | verification | Procedure or controlled verification-plan reference |
 | configuration | Complete effective configuration as a nonempty finite JSON object |
+| verification_sources | Optional controlled local procedure/acceptance documents as path/hash references |
 
 The family resolver verifies content locks, exact subject identity, requirement references,
 nonblank context and policy identities. A verified policy requires verified evidence for
@@ -32,6 +33,9 @@ The reference hash is part of `board.json` and therefore the evidence context. A
 content change requires a new lock and makes old context-bound evidence stale. Text hashes
 follow the existing normalized-line-ending rule. Consumers validate their domain-specific
 configuration semantics and release criteria through normal project entry points.
+Use `verification_sources` when local procedure or acceptance documents define the policy's
+meaning. Their content locks are checked during resolution. Editing those documents requires
+refreshing their policy references, which changes the model's policy/evidence context.
 
 ## Configuration ownership and acceptance
 

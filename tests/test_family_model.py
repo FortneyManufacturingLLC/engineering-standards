@@ -163,6 +163,15 @@ class ModelFixture(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate operating policy reference"):
             self.resolve()
 
+    def test_policy_verification_plan_change_requires_a_refreshed_lock(self):
+        plan = self.root / "verification-plan.md"
+        plan.write_text("Synthetic verification plan\n", encoding="utf-8")
+        self.operating_policy(verification_sources=[{"path": plan.name, "sha256": model.file_digest(plan)}])
+        self.resolve()
+        plan.write_text("Changed synthetic verification plan\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "verification source changed"):
+            self.resolve()
+
     def test_verified_evidence_requires_nonblank_text_metadata(self):
         for field in ("procedure", "conditions", "reviewer"):
             for value in (True, ["invalid"], {"invalid": "value"}, "  "):

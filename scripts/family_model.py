@@ -317,6 +317,10 @@ def resolve_operating_policies(root: Path, references: list[dict], subject: dict
         if not isinstance(configuration, dict) or not configuration:
             raise ValueError(f"Operating policy needs configuration: {reference['path']}")
         json.dumps(configuration, allow_nan=False)
+        sources_by_path = unique_index(policy.get("verification_sources", []), "path", "operating policy verification source")
+        for source in sources_by_path.values():
+            if file_digest(project_path(root, source["path"])) != source.get("sha256"):
+                raise ValueError(f"Operating policy verification source changed: {source['path']}")
         if policy["status"] == "verified" and any(requirements[key]["evidence_status"] != "verified" for key in sources):
             raise ValueError(f"Verified operating policy needs verified source requirements: {reference['path']}")
         policies.append({**policy, "source_path": reference["path"], "source_sha256": reference["sha256"]})
