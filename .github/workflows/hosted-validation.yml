@@ -1,0 +1,62 @@
+name: GitHub-first validation
+on: [pull_request, merge_group]
+permissions:
+  contents: read
+concurrency:
+  group: baseline-${{ github.repository_id }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check changed sources and manifests
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast,json,os,pathlib,subprocess,sys
+          from collections import Counter
+          P=pathlib.Path
+          def git(*args):
+              return subprocess.check_output(['git',*args])
+          event=json.loads(P(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+          change=event.get('pull_request') or event['merge_group']
+          base=change['base']['sha'] if 'base' in change else change['base_sha']
+          assert git('rev-parse','HEAD').decode().strip()==os.environ['GITHUB_SHA']
+          files=git('diff','--name-only','--no-renames','--diff-filter=AMT','-z',base,'HEAD').split(b'\0')[:-1]
+          counts=Counter()
+          failed=[]
+          for b in files:
+              name=os.fsdecode(b)
+              path=P(name)
+              suffix=path.suffix.lower()
+              if path.is_symlink() or not path.is_file() or path.stat().st_size>2000000:
+                  counts['outside baseline']+=1
+                  continue
+              try:
+                  if suffix=='.py':
+                      ast.parse(path.read_bytes())
+                  elif suffix=='.json' and not path.name.startswith(('tsconfig','jsconfig')) and '.vscode' not in path.parts:
+                      json.loads(path.read_bytes())
+                  elif suffix in ('.cjs','.mjs','.php','.sh'):
+                      cmd={'.php':['php','-n','-l'],'.sh':['bash','--noprofile','--norc','-n','--']}.get(suffix,['node','--check'])
+                      subprocess.run(cmd+[str(path.absolute())],check=True,timeout=8,capture_output=True,cwd='/tmp')
+                  else:
+                      counts['project checks only']+=1
+                      continue
+                  counts[suffix]+=1
+              except (ValueError, SyntaxError, UnicodeError, RecursionError, subprocess.SubprocessError) as e:
+                  failed.append({'file':name,'kind':type(e).__name__})
+                  print('Invalid file '+json.dumps(name,ensure_ascii=True))
+          report={'schema':1,'repo':event['repository']['id'],'run':int(os.environ['GITHUB_RUN_ID']),
+                  'tested':os.environ['GITHUB_SHA'],'base':base,'changed':len(files),'coverage':counts,'failed':len(failed)}
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('Changed-file baseline only. Repository build, tests and release gates remain separate.\n\n')
+              f.write('    '+json.dumps(report,sort_keys=True)+'\n')
+          sys.exit(bool(failed))
+          PY
+
