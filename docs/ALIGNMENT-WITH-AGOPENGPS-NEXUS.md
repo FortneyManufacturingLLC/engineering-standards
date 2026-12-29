@@ -83,6 +83,7 @@ translation.
 | **Capability decomposition convention** | Splits functional SRS, hardware SRS, ADR, pin allocation and verification specification responsibilities; adds resource-requirements table guidance and capability section convention (Purpose, Functional/Performance/Resource requirements, Implementation Options, ADR scope, Open requirements). | `standards/srs/standard.md` §13–14, `templates/srs/compact/SRS.md` |
 | **Capability registry + pinout renderer** | Derives pinout SVG/HTML from capability registry + pin allocation manifest + SRS manifest/evidence; badges only appear when capability requirements are verified; badges link to SRS. | `standards/pinout/README.md`, `scripts/render_pinout.py`, `examples/pinout/` |
 | **Family/model evidence and coverage** | Org extension extracted from the hardware pilot. Shared algorithms validate parameter provenance, subject-scoped evidence and source-locked candidate coverage. Synthetic fixtures demonstrate reuse. Consumers retain hardware requirements, observations and decisions. Transport budgets and device-instance exclusivity retain explicit engineering review. | `standards/srs/family-workflow.md`, `scripts/family_model.py`, `scripts/family_srs.py`, `scripts/coverage_report.py`, `examples/family/` |
+| **Operating-policy references** | Optional org extension binds complete model/application configurations to exact subject, applicable requirements, content hashes and evidence. Consumers own behavior defaults, domain validation and qualification. | `standards/srs/operating-policies.md`, `templates/srs/family/operating-policy.json` |
 | **Adoption / provenance docs** | Explains how to roll the standard into repos and preserves lineage/credit. | `docs/ADOPTION.md`, `docs/PROVENANCE.md` |
 
 ## 3. What changed from the first draft (v0.1) of this repo
@@ -202,6 +203,7 @@ and recognize lowercase modal words. Human review retains unresolved design deci
 
 | Date | Summary | Author | PR / Issue |
 |---|---|---|---|
+| 2026-12-28 | Added optional model/application operating-policy ownership, source locks and evidence-scoping convention. | Codex for Fortney Manufacturing | |
 | 2026-12-26 | Recorded summary-only editorial provenance and obligation-level warning correction. | Codex for Fortney Manufacturing | |
 | 2026-12-26 | Classified the family/model extension, evidence and coverage hardening, transport review and source-driven report guidance. Verbatim upstream templates retain their pinned bytes. | Codex for Fortney Manufacturing | |
 | 2026-12-24 | Initial alignment audit against AgOpenGPS-Nexus commit 4ff3d542: source mapping, org extensions, resolved first-draft deviations, upstream inconsistencies and drift snapshot. | Jon Fortney | |

@@ -293,6 +293,37 @@ def capability_status(requirements: list[dict]) -> str:
     return "verified"
 
 
+def resolve_operating_policies(root: Path, references: list[dict], subject: dict,
+                              requirements: dict[str, dict]) -> list[dict]:
+    """Load model-controlled configuration proposals with exact identity and evidence scope."""
+    unique_index(references, "path", "operating policy reference")
+    policies = []
+    for reference in references:
+        path = project_path(root, reference["path"])
+        if file_digest(path) != reference.get("sha256"):
+            raise ValueError(f"Operating policy content changed: {reference['path']}")
+        policy = read_json(path)
+        if policy.get("schema") != "engineering-operating-policy/v1" or policy.get("subject") != subject:
+            raise ValueError(f"Operating policy schema/subject mismatch: {reference['path']}")
+        if policy.get("status") not in ("proposed", "verified"):
+            raise ValueError(f"Invalid operating policy status: {reference['path']}")
+        for field in ("application", "conditions", "verification"):
+            if not isinstance(policy.get(field), str) or not policy[field].strip():
+                raise ValueError(f"Operating policy needs {field}: {reference['path']}")
+        sources = string_references(policy.get("requirements"), "operating policy source requirements")
+        if not sources or set(sources) - requirements.keys():
+            raise ValueError(f"Operating policy has unknown source requirements: {reference['path']}")
+        configuration = policy.get("configuration")
+        if not isinstance(configuration, dict) or not configuration:
+            raise ValueError(f"Operating policy needs configuration: {reference['path']}")
+        json.dumps(configuration, allow_nan=False)
+        if policy["status"] == "verified" and any(requirements[key]["evidence_status"] != "verified" for key in sources):
+            raise ValueError(f"Verified operating policy needs verified source requirements: {reference['path']}")
+        policies.append({**policy, "source_path": reference["path"], "source_sha256": reference["sha256"]})
+    unique_index(policies, "id", "operating policy")
+    return policies
+
+
 def resolve_board(root: Path, board: dict, inventory: list[dict], definitions: list[dict]) -> dict:
     if board.get("schema") not in ("engineering-board/v1", "ufc-board/v1") or not isinstance(board.get("id"), str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", board["id"]):
         raise ValueError("Unsupported board schema or missing model identity")
@@ -368,6 +399,7 @@ def resolve_board(root: Path, board: dict, inventory: list[dict], definitions: l
         if parameter["status"] == "validated" and any(
                 applicable[key]["evidence_status"] != "verified" for key in parameter["requirements"]):
             raise ValueError(f"Validated parameter needs verified source requirements: {name}")
+    operating_policies = resolve_operating_policies(root, board.get("operating_policies", []), identity, applicable)
 
     def dependency_closure(capability_id: str, trail: tuple[str, ...] = ()) -> set[str]:
         if capability_id in trail:
@@ -400,7 +432,10 @@ def resolve_board(root: Path, board: dict, inventory: list[dict], definitions: l
     unselected = [{**definition_index[key], "applicability": "unselected", "exclusion_reason": reason,
                    "evidence_status": "not-applicable", "evidence": "—", "waiver": "—"}
                   for key, reason in sorted(excluded.items())]
-    return {"schema": "ufc-resolved-board/v1" if board["schema"] == "ufc-board/v1" else "engineering-resolved-board/v1", "subject": identity, "context_sha256": context_hash,
+    result = {"schema": "ufc-resolved-board/v1" if board["schema"] == "ufc-board/v1" else "engineering-resolved-board/v1", "subject": identity, "context_sha256": context_hash,
             "requirements": list(applicable.values()) + unselected, "capabilities": resolved_capabilities,
             "parameters": board["parameters"], "blocks": board.get("blocks", []), "pinout": pinout,
             "unselected_optional_requirements": excluded}
+    if operating_policies:
+        result["operating_policies"] = operating_policies
+    return result

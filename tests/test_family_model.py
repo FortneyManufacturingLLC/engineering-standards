@@ -107,6 +107,62 @@ class ModelFixture(unittest.TestCase):
         self.add_evidence()
         self.assertEqual(self.capability(self.resolve())["status"], "verified")
 
+    def operating_policy(self, **updates):
+        policy = dict(schema="engineering-operating-policy/v1", id="synthetic-policy", subject=self.subject,
+            application="synthetic application", status="proposed", requirements=["R-TEST-001"],
+            conditions="Invented fixture only", verification="I/T: synthetic configuration and fault checks",
+            configuration={"enabled": False, "timeout_ms": None})
+        policy.update(updates)
+        path = self.write_json("policy.json", policy)
+        self.board["operating_policies"] = [{"path": path.name, "sha256": model.file_digest(path)}]
+        return policy
+
+    def test_controlled_policy_resolves_through_normal_model_entry(self):
+        self.operating_policy()
+        result = self.resolve()
+        self.assertEqual(result["operating_policies"][0]["configuration"], {"enabled": False, "timeout_ms": None})
+        self.assertIn("Operating policies", family_srs.model_markdown(result))
+
+    def test_policy_edits_require_new_content_lock_and_evidence_context(self):
+        policy = self.operating_policy()
+        self.add_evidence()
+        policy["configuration"]["enabled"] = True
+        self.write_json("policy.json", policy)
+        with self.assertRaisesRegex(ValueError, "content changed"):
+            self.resolve()
+        self.board["operating_policies"][0]["sha256"] = model.file_digest(self.root / "policy.json")
+        with self.assertRaisesRegex(ValueError, "Stale evidence context"):
+            self.resolve()
+
+    def test_policy_subject_and_source_requirements_are_scoped(self):
+        self.operating_policy(subject={**self.subject, "assembly_variant": "different"})
+        with self.assertRaisesRegex(ValueError, "subject mismatch"):
+            self.resolve()
+        self.operating_policy(requirements=["R-UNKNOWN-001"])
+        with self.assertRaisesRegex(ValueError, "unknown source requirements"):
+            self.resolve()
+
+    def test_verified_policy_requires_verified_source_evidence(self):
+        self.operating_policy(status="verified")
+        with self.assertRaisesRegex(ValueError, "verified source requirements"):
+            self.resolve()
+        self.add_evidence()
+        self.assertEqual(self.resolve()["operating_policies"][0]["status"], "verified")
+
+    def test_policy_rejects_nonfinite_or_empty_configuration_and_missing_review_context(self):
+        for updates in ({"configuration": {}}, {"configuration": {"value": float("nan")}},
+                        {"conditions": " "}, {"verification": " "}, {"application": " "}):
+            with self.subTest(updates=updates):
+                self.operating_policy(**updates)
+                with self.assertRaises(ValueError):
+                    self.resolve()
+
+    def test_duplicate_policy_references_rejected(self):
+        self.operating_policy()
+        self.board["operating_policies"] *= 2
+        with self.assertRaisesRegex(ValueError, "Duplicate operating policy reference"):
+            self.resolve()
+
     def test_verified_evidence_requires_nonblank_text_metadata(self):
         for field in ("procedure", "conditions", "reviewer"):
             for value in (True, ["invalid"], {"invalid": "value"}, "  "):

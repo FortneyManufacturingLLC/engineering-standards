@@ -157,6 +157,14 @@ def model_markdown(model: dict) -> str:
     for row in model["requirements"]:
         evidence = row["evidence"]
         lines.append(f"| `{row['id']}` | {row['priority']} | {row['evidence_status']} | {evidence} |")
+    if model.get("operating_policies"):
+        lines.extend(["", "## Operating policies", "",
+            "Policy status is scoped to the selected model and application.", "",
+            "| Policy | Application | Status | Controlled source |", "|---|---|---|---|"])
+        for policy in model["operating_policies"]:
+            cells = [str(policy[key]).replace("|", "\\|").replace("\n", " ")
+                     for key in ("id", "application", "status", "source_path")]
+            lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 def parameter_markdown(model: dict) -> str:
