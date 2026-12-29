@@ -72,6 +72,10 @@ companion resources still require allocation and engineering review.
 
 ## Electrical and transport coverage review
 
+For controlled model/application behavior choices, see the optional
+[operating-policy contract](operating-policies.md). It binds selected configuration to
+subject, requirements, content locks and evidence while consumers own policy semantics.
+
 Record the exact equipment variant, operating profile, supply and signal roles, return path,
 source revision and unresolved quantities. Preserve continuous, startup, stall, duty and
 temperature conditions when comparing driver capacity. Aggregate supply, return, connector

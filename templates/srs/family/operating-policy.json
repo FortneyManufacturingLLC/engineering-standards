@@ -1,0 +1,20 @@
+{
+  "schema": "engineering-operating-policy/v1",
+  "id": "synthetic-policy",
+  "subject": {
+    "model": "synthetic-model",
+    "pcb_revision": "example-only",
+    "assembly_revision": "example-only",
+    "assembly_variant": "synthetic"
+  },
+  "application": "synthetic-application",
+  "status": "proposed",
+  "requirements": ["R-EXAMPLE-001"],
+  "conditions": "Invented template. Bind actual model/application requirements before adoption.",
+  "verification": "Replace with the consuming project's controlled configuration and behavior test plan.",
+  "configuration": {
+    "enabled": false,
+    "timeout_ms": null,
+    "rearm": "explicit"
+  }
+}
